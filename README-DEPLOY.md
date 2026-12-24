@@ -60,6 +60,12 @@ DIRECT_EXIT=1
 
 `DIRECT_EXIT=1` یک خروج مستقیم (IP عمومی سرور) را کنار خروج WARP روشن می‌کند: کاربر `SHARE_USERNAME` از WARP (Cloudflare) استفاده می‌کند و `SHARE_USERNAME-direct` خروج مستقیم؛ لینک‌های `ASiRi-WARP-*` (بدون تغییر) و `ASiRi-Direct-*` ساخته می‌شوند و کارت Direct IP خودش را با تست جدا نشان می‌دهد. وقتی تونل پایین است، Direct کار می‌کند و WARP به Direct برنمی‌گردد. با `DIRECT_EXIT` خاموش رفتار قبلی است.
 
+### ۳-ب) تنظیمات اینباند/اوتباند از پنل (اختیاری)
+
+در کارت **«اینباند و اوتباند»** می‌توانید بدون ترمینال این‌ها را تغییر دهید: پروتکل‌های اینباند (VLESS/Trojan)، مسیر WebSocket، دامنه/پورت عمومی، TLS؛ و برای اوتباند: SOCKS5/HTTP/Shadowsocks، رمز SS و `DIRECT_EXIT`. با «ذخیره و اعمال» مقادیر در فایل `panel-settings.json` (دسترسی ۶۰۰) نوشته و به متغیرهای محیطی تطبیق می‌شود و درگاه یک‌بار از نو باز می‌شود (اتصال‌های فعال چند ثانیه قطع می‌شوند). اگر اعمال نباشد (مثلاً تونل قطع است و `DIRECT_EXIT` خاموش)، تنظیمات به حالت قبل برمی‌گردد.
+
+برای نمایش IP هر خروج، پنل یک CONNECT واقعی از همان درگاه می‌زند و روی HTTPS (پیش‌فرض `api.ipify.org`) درخواست می‌دهد — **فقط پورت ۴۴۳**، چون پورت ۸۰ مسدود است. با `EXIT_PROBE_HOST` و `EXIT_PROBE_PORT` می‌توان دامنه/پورت را عوض کرد.
+
 ### ۴) رله‌ی TCP (اختیاری، برای SOCKS/Shadowsocks/HTTP)
 1. در **Settings ← Networking ← TCP Proxy** پورت **Application port** را بنویسید، مثلاً `1080`.
 2. در Variables بگذارید: `RELAY_PORT=1080` (**همان عدد**؛ نباید `PORT` یا `PORT+1` باشد).
@@ -263,6 +269,12 @@ DIRECT_EXIT=1
 Railway sets `RAILWAY_PUBLIC_DOMAIN` and `RAILWAY_VOLUME_MOUNT_PATH` itself. The automatic public domain is used for VLESS/Trojan, so `INBOUND_PUBLIC_HOST` is not needed.
 
 `DIRECT_EXIT=1` turns on a direct exit (server public IP) alongside WARP: `SHARE_USERNAME` uses WARP (Cloudflare) and `SHARE_USERNAME-direct` uses direct; `ASiRi-WARP-*` links are unchanged and `ASiRi-Direct-*` links are generated, with the Direct card showing its own exit IP and a separate test. While the tunnel is down, Direct keeps working and WARP does not fall back to Direct. With `DIRECT_EXIT` off, behavior is the old one.
+
+### 3-b) Inbound/outbound settings from the panel (optional)
+
+The **Inbound & outbound** card lets you change, without a shell: inbound protocols (VLESS/Trojan), the WS path, public host/port, TLS; and for the outbound gateway: SOCKS5/HTTP/Shadowsocks, the SS cipher and `DIRECT_EXIT`. "Save & apply" writes `panel-settings.json` (mode 600), mirrors the values into the environment and restarts the relay listeners (active connections drop for a few seconds). If the restart is not possible (e.g. the tunnel is down and `DIRECT_EXIT` is off) the previous settings are restored.
+
+To show each exit IP the panel opens a real CONNECT through the gateway and requests an HTTPS URL (default `api.ipify.org`) — **port 443 only**, since 80 is blocked. Override it with `EXIT_PROBE_HOST` / `EXIT_PROBE_PORT`.
 
 ### 4) TCP relay (optional, for SOCKS/Shadowsocks/HTTP)
 1. **Settings ← Networking ← TCP Proxy**: enter the **Application port**, e.g. `1080`.

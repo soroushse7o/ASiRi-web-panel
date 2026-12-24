@@ -202,6 +202,8 @@ docker run -d --name asiri-panel --restart unless-stopped \
 
 **دو خروج هم‌زمان (WARP و Direct):** با `DIRECT_EXIT=1` هر مسیر WebSocket دو هویت مستقل دارد: هویت فعلی (WARP) و یک هویت مستقیم دوم که از همان اطلاعات اشتراک مشتق می‌شود. لینک‌ها `ASiRi-WARP-*` (بدون تغییر) و `ASiRi-Direct-VLESS-WS` / `ASiRi-Direct-Trojan-WS` هستند؛ مسیر و پورت یکی است و فقط UUID/رمز خروج را انتخاب می‌کند. نام کاربری `SHARE_USERNAME` از خروج Cloudflare WARP استفاده می‌کند و `SHARE_USERNAME-direct` خروج مستقیم (IP عمومی سرور) را. کارت Direct IP خودش را با یک دکمه‌ی تست جدا نشان می‌دهد و وقتی تونل Aether پایین است یا در حال ری‌استارت‌بودن هم کار می‌کند، در حالی که WARP در تونل پایین به Direct برنمی‌گردد (تا IP سرور لو نرود). با `DIRECT_EXIT` خاموش، لینک‌ها و رفتار قبلی دست‌نخورده‌اند.
 
+این تنظیمات از کارت «اینباند و اوتباند» در پنل هم قابل تغییر است (ذخیره، درگاه را از نو باز می‌کند) و IP هر خروج با دکمه‌ی تست جدا نشان داده می‌شود؛ تست فقط روی HTTPS/۴۴۳ است، چون پورت ۸۰ مسدود است.
+
 <a id="fa-clients"></a>
 ## اتصال کلاینت‌ها
 
@@ -661,6 +663,8 @@ If the Aether binary is missing (normally only outside Docker), an "Install Aeth
 - At most `INBOUND_MAX_PER_IP` (default 32) concurrent sessions per IP and 512 in total.
 
 **Two exits at once (WARP and Direct):** with `DIRECT_EXIT=1` each WebSocket path has two independent identities — the existing WARP one and a second direct identity derived from the same share data. Links are `ASiRi-WARP-*` (unchanged) and `ASiRi-Direct-VLESS-WS` / `ASiRi-Direct-Trojan-WS`; same path and port, and only the UUID/password picks the exit. `SHARE_USERNAME` uses Cloudflare WARP and `SHARE_USERNAME-direct` uses the direct exit (the server's public IP). The Direct card shows its own exit IP with a separate test button and keeps working while the Aether tunnel is down or restarting, while WARP never falls back to Direct when the tunnel is down (so the server IP doesn't leak). With `DIRECT_EXIT` off, links and behavior are unchanged.
+
+The same settings can be changed from the **Inbound & outbound** card in the panel (saving restarts the relay), and each exit IP is shown with its own test button; the probe uses HTTPS/443 only because port 80 is blocked.
 
 <a id="en-clients"></a>
 ## Connecting clients
