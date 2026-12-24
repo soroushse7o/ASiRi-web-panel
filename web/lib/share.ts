@@ -6,6 +6,7 @@ import type { Duplex } from "node:stream"
 import { handleClient, type GatewayContext } from "./gateway"
 import { buildInboundLinks, deriveInbound, deriveInboundDirect, handleUpgrade, type InboundRuntime, type InboundTarget } from "./inbound"
 import { notify } from "./notifier"
+import { probeExitOverGateway, type ProbeExitResult, type ProbeTarget } from "./probe-exit"
 import type { WsProbeTarget } from "./wsprobe"
 import { backoffMs, RateLimiter, sleep } from "./ratelimit"
 import {
@@ -279,6 +280,39 @@ export async function stopShare() {
   await closeGateway()
   state.fatal = null
   state.railwayError = null
+}
+/** Rebuilds the gateway/listeners with the current env (used after a settings save). The tunnel is untouched. */
+export async function restartShare(): Promise<void> {
+  if (!state.wanted) return
+  const upstream = state.upstreamPort
+  await stopShare()
+  if (upstream == null && !directExitEnabled()) {
+    throw new Error("تونل متصل نیست و خروج direct هم فعال نیست؛ ابتدا تونل را وصل کنید.")
+  }
+  await startShare(upstream)
+}
+
+/** Where the exit probe asks for its IP. 443 only: port 80 is blocked on the server. */
+function probeTarget(): ProbeTarget {
+  const host = (process.env.EXIT_PROBE_HOST ?? "api.ipify.org").trim() || "api.ipify.org"
+  const port = Number(process.env.EXIT_PROBE_PORT ?? 443)
+  return { host, port: Number.isFinite(port) && port >= 1 && port <= 65535 ? Math.floor(port) : 443 }
+}
+
+/** Runs a real CONNECT through the gateway as one exit and returns the IP that exit sees. Credentials stay in process memory. */
+export async function probeOwnExit(exit: ExitKind, timeoutMs?: number): Promise<ProbeExitResult> {
+  if (!state.gatewayPort) return { ok: false, ip: null, ms: 0, error: "درگاه فعال نیست." }
+  if (exit === "direct" && !directExitEnabled()) {
+    return { ok: false, ip: null, ms: 0, error: "خروج مستقیم فعال نیست (DIRECT_EXIT خاموش است)." }
+  }
+  const username = exit === "direct" ? directUsername(state.settings.username) : state.settings.username
+  return probeExitOverGateway({
+    gatewayPort: state.gatewayPort,
+    username,
+    password: state.settings.password,
+    target: probeTarget(),
+    timeoutMs,
+  })
 }
 
 /** Saves the settings; only allowed while sharing is off so a live link never changes under the user. */
