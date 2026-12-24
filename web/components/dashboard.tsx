@@ -10,6 +10,7 @@ import { HealthCard } from "./health-card"
 import { InstallCard } from "./install-card"
 import { LogsPanel } from "./logs-panel"
 import { PersistenceBanner } from "./persistence-banner"
+import { RelaySettingsCard } from "./relay-settings-card"
 import { SettingsCard } from "./settings-card"
 import { ShareCard } from "./share-card"
 import { StatusPill } from "./status-pill"
@@ -121,6 +122,8 @@ export function Dashboard({ initialStatus }: { initialStatus: AetherStatus }) {
         )}
 
         <SettingsCard value={options} onChange={setDraft} disabled={status.running || status.bestConfig.state === "running"} />
+
+        <RelaySettingsCard />
 
         <HealthCard status={status} />
 
