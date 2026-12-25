@@ -27,6 +27,9 @@ export function proxy(req: NextRequest) {
   // Unauthenticated health check for Render / Railway.
   if (req.nextUrl.pathname === "/healthz") return new NextResponse("ok")
 
+  // Subscription links are token-protected (see the route); the panel login does not apply.
+  if (req.nextUrl.pathname.startsWith("/api/aether/subscribe/")) return NextResponse.next()
+
   const user = process.env.PANEL_USER
   const pass = process.env.PANEL_PASSWORD
   if (!user || !pass) {

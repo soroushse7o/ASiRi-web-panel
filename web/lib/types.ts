@@ -165,6 +165,8 @@ export interface ShareStatus {
   password: string | null
   /** Every configured relay with its own phase and links. */
   relays: RelayInfo[]
+  /** Token for the unauthenticated subscription endpoint (v2box etc.). */
+  subscriptionToken: string
   /** Protocols the TCP gateway accepts on every relay port (socks / http / ss). */
   protocols: string[]
   ssCipher: string

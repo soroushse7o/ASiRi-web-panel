@@ -6,6 +6,7 @@ import type { Duplex } from "node:stream"
 import { handleClient, type GatewayContext } from "./gateway"
 import { buildInboundLinks, deriveInbound, deriveInboundDirect, handleUpgrade, type InboundRuntime, type InboundTarget } from "./inbound"
 import { notify } from "./notifier"
+import { getSubscriptionToken } from "./subscription"
 import { probeExitOverGateway, type ProbeExitResult, type ProbeTarget } from "./probe-exit"
 import type { WsProbeTarget } from "./wsprobe"
 import { backoffMs, RateLimiter, sleep } from "./ratelimit"
@@ -442,6 +443,7 @@ export function getShareStatus(): ShareStatus {
     username: state.wanted ? state.settings.username : null,
     password: state.wanted ? state.settings.password : null,
     relays,
+    subscriptionToken: getSubscriptionToken(),
     protocols: cfg.gateway.protocols,
     ssCipher: cfg.gateway.ssCipher,
     directExit: directExitEnabled(),

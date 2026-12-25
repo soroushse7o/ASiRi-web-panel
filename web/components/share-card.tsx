@@ -168,6 +168,11 @@ export function ShareCard({
   onStop: () => void
   onSave: (settings: ShareSettings) => void
 }) {
+  const [origin, setOrigin] = useState("")
+  useEffect(() => setOrigin(window.location.origin), [])
+  const subscribeUrl =
+    share.subscriptionToken && origin ? `${origin}/api/aether/subscribe/${share.subscriptionToken}` : ""
+
   const live = share.phase === "on"
   const starting = share.phase === "starting"
   const reconnecting = share.phase === "reconnecting"
@@ -205,6 +210,15 @@ export function ShareCard({
         <div className="grid grid-cols-2 gap-2">
           <CopyField label="نام کاربری" value={share.username} />
           <CopyField label="رمز" value={share.password} />
+        </div>
+      )}
+
+      {subscribeUrl && (
+        <div className="flex flex-col gap-1 rounded-xl bg-surface-2 px-3 py-2">
+          <CopyField label="لینک اشتراک (v2box)" value={subscribeUrl} />
+          <span className="text-[11px] leading-snug text-muted">
+            در v2box: Subscription/اشتراک → این لینک را بگذار. با تغییر کانفیگ یا relayها خودکار به‌روز می‌شود.
+          </span>
         </div>
       )}
 
