@@ -4,6 +4,7 @@
 // wins over the built-in defaults. Saving writes the file (mode 600) and applies the values to process.env so
 // the running gateway/inbound pick them up; a restart of the relay is only needed for the gateway listeners.
 import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs"
+import { storageClearText, storageReadText, storageWriteJson } from "./storage"
 import path from "node:path"
 import { dataDir } from "./config-store"
 import {
@@ -145,7 +146,9 @@ interface StoredFile {
 
 function readFile(): PanelSettings | null {
   try {
-    const raw = JSON.parse(readFileSync(filePath(), "utf8")) as Partial<StoredFile>
+    const rawText = storageReadText("panel-settings.json")
+    if (!rawText) return null
+    const raw = JSON.parse(rawText) as Partial<StoredFile>
     if (raw.version !== FILE_VERSION) return null
     const merged = normalizePanelSettings({
       inbound: raw.inbound,
@@ -169,10 +172,7 @@ export function savePanelSettings(input: Partial<PanelSettings> | null | undefin
   if (Object.keys(errors).length > 0) return { settings, errors }
   const stored: StoredFile = { version: FILE_VERSION, ...settings, updatedAt: Date.now() }
   try {
-    mkdirSync(path.dirname(filePath()), { recursive: true })
-    const tmp = `${filePath()}.${process.pid}.tmp`
-    writeFileSync(tmp, JSON.stringify(stored, null, 2), { mode: 0o600 })
-    renameSync(tmp, filePath())
+    storageWriteJson("panel-settings.json", stored)
   } catch {
     // Read-only/ephemeral filesystem: the values still apply for this process via the env.
   }
@@ -181,9 +181,5 @@ export function savePanelSettings(input: Partial<PanelSettings> | null | undefin
 }
 
 export function clearPanelSettingsFile(): void {
-  try {
-    unlinkSync(filePath())
-  } catch {
-    /* not found */
-  }
+  storageClearText("panel-settings.json")
 }

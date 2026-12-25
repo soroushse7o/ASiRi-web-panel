@@ -46,6 +46,14 @@ server.emit = (event, ...args) => {
   return emit(event, ...args)
 }
 
+const shutdown = () => {
+  const flush = (globalThis as unknown as { __aetherFlushStorage?: () => Promise<void> }).__aetherFlushStorage
+  Promise.resolve(flush?.()).catch(() => undefined).finally(() => process.exit(0))
+  setTimeout(() => process.exit(0), 3000).unref()
+}
+process.once("SIGTERM", shutdown)
+process.once("SIGINT", shutdown)
+
 server.listen(port, hostname, () => {
   console.log(`> ASiRi panel ready on http://${hostname}:${port}`)
 })

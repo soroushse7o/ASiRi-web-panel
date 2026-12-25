@@ -1,5 +1,6 @@
 // Persisted tunnel config (protocol, transport, scan, …) + detection of whether TMPDIR is on a mounted volume.
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs"
+import { storageReadText, storageWriteJson } from "./storage"
 import os from "node:os"
 import path from "node:path"
 import { parseOptions, type PersistenceInfo, type SavedPreset, type StartOptions } from "./types"
@@ -34,7 +35,9 @@ function parsePreset(input: unknown): SavedPreset | null {
 
 export function loadConfig(): TunnelConfig {
   try {
-    const raw = JSON.parse(readFileSync(configFile(), "utf8")) as Record<string, unknown>
+    const rawText = storageReadText("tunnel-config.json")
+    if (!rawText) return { ...EMPTY }
+    const raw = JSON.parse(rawText) as Record<string, unknown>
     return {
       version: 1,
       options: raw.options ? parseOptions(raw.options) : null,
@@ -50,10 +53,7 @@ export function loadConfig(): TunnelConfig {
 export function saveConfig(patch: Partial<Omit<TunnelConfig, "version" | "updatedAt">>): TunnelConfig {
   const next: TunnelConfig = { ...loadConfig(), ...patch, version: 1, updatedAt: Date.now() }
   try {
-    mkdirSync(dataDir(), { recursive: true })
-    const tmp = `${configFile()}.${process.pid}.tmp`
-    writeFileSync(tmp, JSON.stringify(next, null, 2), { mode: 0o600 })
-    renameSync(tmp, configFile())
+    storageWriteJson("tunnel-config.json", next)
   } catch {
     // Read-only or ephemeral filesystem: the config still applies for this process via the callers' memory.
   }
