@@ -230,7 +230,7 @@ export function RelaySettingsCard() {
       <div className="border-t border-border pt-4" />
 
       <MultiSelect
-        label="پروتکل‌های اوتباند (گیت‌وей)"
+        label="پروتکل‌های اوتباند (گیت‌هاب)"
         hint="همه‌ی درگاه‌های محلی"
         options={["socks", "http", "ss"]}
         value={settings.gateway.protocols}
