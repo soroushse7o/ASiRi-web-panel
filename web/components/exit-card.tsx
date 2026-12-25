@@ -67,7 +67,7 @@ function ExitRow({
   badgeTone: "on" | "off"
   accent: "accent" | "direct"
   ip: string | null
-  meta: { country: string; colo: string; latencyMs: number; warp: string | null } | null
+  meta?: { country?: string; colo?: string; latencyMs?: number; warp?: string | null } | null
   tunnelConnected: boolean
   disabled?: boolean
   testKind: "warp" | "direct"
@@ -113,9 +113,12 @@ function ExitRow({
       </div>
 
       <dl className="grid grid-cols-2 gap-2">
-        <Stat label="کشور / شهرک" value={meta ? `${meta.country} · ${meta.colo}` : null} />
-        <Stat label="تأخیر" value={meta ? `${meta.latencyMs}ms` : null} />
-        <Stat label="WARP" value={meta?.warp} />
+        <Stat
+          label="کشور / شهرک"
+          value={meta ? `${meta.country ?? ""} · ${meta.colo ?? ""}`.replace(/\s·\s$/, "") || null : null}
+        />
+        <Stat label="تأخیر" value={meta?.latencyMs != null ? `${meta.latencyMs}ms` : null} />
+        <Stat label="WARP" value={meta?.warp ?? null} />
         <Stat label="تونل" value={tunnelConnected ? "متصل" : "قطع"} />
       </dl>
 
@@ -149,6 +152,17 @@ export function ExitCard({ exit, directExit, tunnelConnected }: { exit: ExitInfo
     else setDirectResult(data)
   }
 
+  const warpMeta = exit
+    ? { country: exit.country, colo: exit.colo, latencyMs: exit.latencyMs, warp: exit.warp }
+    : warpResult?.ok
+      ? { country: warpResult.loc, colo: warpResult.colo, latencyMs: warpResult.ms, warp: warpResult.warp }
+      : null
+  const warpIp = exit?.ip ?? (warpResult?.ok ? (warpResult.ip ?? null) : null)
+  const directMeta = directResult?.ok
+    ? { country: directResult.loc, colo: directResult.colo, latencyMs: directResult.ms, warp: directResult.warp }
+    : null
+  const directIp = directResult?.ok ? (directResult.ip ?? null) : null
+
   return (
     <section aria-labelledby="exit-title" className="flex flex-col gap-3 rounded-3xl border border-white/5 bg-gradient-to-b from-white/[0.05] to-white/[0.012] p-4 shadow-xl shadow-black/20">
       <div className="flex items-center justify-between gap-2">
@@ -166,8 +180,8 @@ export function ExitCard({ exit, directExit, tunnelConnected }: { exit: ExitInfo
         badge={tunnelConnected ? "متصل" : "تونل قطع"}
         badgeTone={tunnelConnected ? "on" : "off"}
         accent="accent"
-        ip={exit?.ip ?? null}
-        meta={exit ? { country: exit.country, colo: exit.colo, latencyMs: exit.latencyMs, warp: exit.warp } : null}
+        ip={warpIp}
+        meta={warpMeta}
         tunnelConnected={tunnelConnected}
         disabled={!tunnelConnected}
         testKind="warp"
@@ -182,8 +196,8 @@ export function ExitCard({ exit, directExit, tunnelConnected }: { exit: ExitInfo
           badge="فعال"
           badgeTone="on"
           accent="direct"
-          ip={directResult?.ok ? (directResult.ip ?? null) : null}
-          meta={null}
+          ip={directIp}
+          meta={directMeta}
           tunnelConnected={false}
           testKind="direct"
           result={directResult}

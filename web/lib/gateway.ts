@@ -256,17 +256,7 @@ async function handleHttpConnect(client: net.Socket, listener: string, ctx: Gate
     client.end("HTTP/1.1 405 Method Not Allowed\r\nAllow: CONNECT\r\nConnection: close\r\n\r\n")
     return
   }
-  const auth = lines.slice(1).find((l) => /^proxy-authorization:/i.test(l))?.split(":").slice(1).join(":").trim() ?? ""
-  const [scheme, encoded] = auth.split(/\s+/)
-  let exit: ExitKind | null = null
-  if (/^basic$/i.test(scheme ?? "") && encoded) {
-    const decoded = Buffer.from(encoded, "base64").toString("utf8")
-    const i = decoded.indexOf(":")
-    if (i >= 0) {
-      const okPass = safeEqual(decoded.slice(i + 1), ctx.password)
-      exit = okPass ? exitForUsername(decoded.slice(0, i), ctx) : null
-    }
-  }
+  const exit = exitFromProxyAuth(proxyAuthHeader(lines), ctx)
   if (!exit) {
     await ctx.onAuthFailure(listener, client.remoteAddress)
     client.end('HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm="Aether"\r\nConnection: close\r\n\r\n')
@@ -290,6 +280,106 @@ async function handleHttpConnect(client: net.Socket, listener: string, ctx: Gate
   if (up.rest.length) client.write(up.rest)
   if (clientRest.length) up.sock.write(clientRest)
   bridge(client, up.sock)
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// HTTP proxy (absolute-form GET/POST/...) — plain HTTP through the proxy
+// ---------------------------------------------------------------------------------------------------------
+
+const PROXY_HOP_BY_HOP = new Set(["connection", "keep-alive", "proxy-connection", "proxy-authorization", "te", "trailer", "upgrade"])
+
+function proxyAuthHeader(lines: string[]): string | undefined {
+  const line = lines.slice(1).find((l) => /^proxy-authorization:/i.test(l))
+  return line ? line.slice(line.indexOf(":") + 1).trim() : undefined
+}
+
+function exitFromProxyAuth(header: string | undefined, ctx: GatewayContext): ExitKind | null {
+  if (!header) return null
+  const [scheme, encoded] = header.split(/\s+/)
+  if (!/^basic$/i.test(scheme ?? "") || !encoded) return null
+  const decoded = Buffer.from(encoded, "base64").toString("utf8")
+  const i = decoded.indexOf(":")
+  if (i < 0) return null
+  return safeEqual(decoded.slice(i + 1), ctx.password) ? exitForUsername(decoded.slice(0, i), ctx) : null
+}
+
+async function handleHttpPlain(
+  client: net.Socket,
+  listener: string,
+  ctx: GatewayContext,
+  reader: ReturnType<typeof socketReader>,
+) {
+  let head = ""
+  let end = -1
+  for (;;) {
+    head = reader.peek().toString("latin1")
+    end = head.indexOf("\r\n\r\n")
+    if (end >= 0) break
+    if (head.length > 8192) {
+      client.end("HTTP/1.1 431 Request Header Fields Too Large\r\nConnection: close\r\n\r\n")
+      return
+    }
+    await reader.ensure(head.length + 1)
+  }
+  const headerBytes = end + 4
+  await reader.read(headerBytes)
+  const lines = head.slice(0, end).split("\r\n")
+  const [method, target] = lines[0].split(" ")
+  if (!method || !target) {
+    client.end("HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n")
+    return
+  }
+
+  let url: URL
+  try {
+    url = new URL(target)
+  } catch {
+    client.end("HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n")
+    return
+  }
+  if (url.protocol !== "http:") {
+    client.end("HTTP/1.1 405 Method Not Allowed\r\nAllow: CONNECT\r\nConnection: close\r\n\r\n")
+    return
+  }
+
+  const exit = exitFromProxyAuth(proxyAuthHeader(lines), ctx)
+  if (!exit) {
+    await ctx.onAuthFailure(listener, client.remoteAddress)
+    client.end('HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm="Aether"\r\nConnection: close\r\n\r\n')
+    return
+  }
+
+  const port = url.port ? Number(url.port) : 80
+  let up: { sock: net.Socket; rest: Buffer }
+  try {
+    up = await dial(exit, url.hostname, port, ctx)
+  } catch {
+    client.end("HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\n\r\n")
+    return
+  }
+
+  const forwarded = lines.slice(1).filter((l) => {
+    const name = l.slice(0, l.indexOf(":")).toLowerCase()
+    return !PROXY_HOP_BY_HOP.has(name)
+  })
+  if (!forwarded.some((l) => /^connection:/i.test(l))) forwarded.push("Connection: close")
+  if (!forwarded.some((l) => /^host:/i.test(l))) forwarded.push(`Host: ${url.host}`)
+
+  up.sock.write(`${method} ${url.pathname}${url.search} HTTP/1.1\r\n${forwarded.join("\r\n")}\r\n\r\n`)
+  // Forward the request body. Content-Length is read exactly; for chunked/unknown we forward
+  // whatever is already buffered (the client has already sent the head by this point).
+  const bodyLength = Number.parseInt((lines.slice(1).find((l) => /^content-length:/i.test(l)) ?? "").split(":")[1] ?? "0", 10) || 0
+  if (bodyLength > 0) {
+    up.sock.write(await reader.read(bodyLength))
+  } else {
+    const rest = reader.detach()
+    if (rest.length) up.sock.write(rest)
+  }
+  up.sock.pipe(client)
+  client.once("close", () => up.sock.destroy())
+  up.sock.once("close", () => client.destroy())
+  up.sock.on("error", () => client.destroy())
+  client.on("error", () => up.sock.destroy())
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -678,10 +768,6 @@ export async function handleClient(client: net.Socket, listener: string, ctx: Ga
   await reader.ensure(1)
   const first = reader.peek()[0]
 
-  if (first === 0x43 && has("http")) {
-    await reader.ensure(8)
-    if (reader.peek().subarray(0, 8).toString("latin1") === "CONNECT ") return handleHttpConnect(client, listener, ctx, reader)
-  }
   if (first === 0x05 && has("socks")) {
     await reader.ensure(2)
     const n = reader.peek()[1]
@@ -692,6 +778,14 @@ export async function handleClient(client: net.Socket, listener: string, ctx: Ga
       if (methods.includes(0x02) || methods.includes(0x00)) return handleSocks(client, listener, ctx, reader)
     }
   }
+
+  if (has("http")) {
+    await reader.ensure(8)
+    const head8 = reader.peek().subarray(0, 8).toString("latin1")
+    if (head8 === "CONNECT ") return handleHttpConnect(client, listener, ctx, reader)
+    if (/^(GET|POST|HEAD|PUT|DELETE|OPTIONS|PATCH) /i.test(head8)) return handleHttpPlain(client, listener, ctx, reader)
+  }
+
   if (has("ss")) return handleShadowsocks(client, listener, ctx, reader)
   client.destroy()
 }

@@ -49,7 +49,7 @@ async function startGateway(ctx: GatewayContext) {
     handleClient(sock, "test", ctx).catch(() => sock.destroy())
   })
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r))
-  return { port: (server.address() as net.AddressInfo).port, close: () => new Promise<void>((r) => server.close(() => r())) }
+  return { port: (server.address() as net.AddressInfo).port, close: () => new Promise<void>((r) => { server.close(); server.closeAllConnections?.(); r() }) }
 }
 
 /** Fake Aether SOCKS5 that really connects to the requested target; counts connections. */
@@ -109,7 +109,7 @@ async function startEcho() {
     sock.pipe(sock)
   })
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r))
-  return { port: (server.address() as net.AddressInfo).port, close: () => new Promise<void>((r) => server.close(() => r())) }
+  return { port: (server.address() as net.AddressInfo).port, close: () => new Promise<void>((r) => { server.close(); server.closeAllConnections?.(); r() }) }
 }
 
 /** Collects everything the socket sends within `ms`, then destroys it. */
@@ -419,8 +419,147 @@ test("gateway HTTP CONNECT: Basic-auth username selects warp/direct; 407 on unkn
   assert.equal(upstream.count(), 1)
 })
 
+/** Fake Aether SOCKS5 that pipes to the requested target. */
+async function startPipeUpstream() {
+  let connections = 0
+  const server = net.createServer((sock) => {
+    connections += 1
+    sock.on("error", () => {})
+    let stage = 0
+    let buf = Buffer.alloc(0)
+    const onData = (d: Buffer) => {
+      buf = Buffer.concat([buf, d])
+      if (stage === 0 && buf.length >= 3) {
+        sock.write(Buffer.from([5, 0]))
+        buf = buf.subarray(3)
+        stage = 1
+      }
+      if (stage === 1 && buf.length >= 4) {
+        let host = ""
+        let off = 0
+        if (buf[3] === 1 && buf.length >= 10) {
+          host = [...buf.subarray(4, 8)].join(".")
+          off = 8
+        } else if (buf[3] === 3 && buf.length >= 5 + buf[4] + 2) {
+          host = buf.subarray(5, 5 + buf[4]).toString()
+          off = 5 + buf[4]
+        } else return
+        const port = buf.readUInt16BE(off)
+        const rest = buf.subarray(off + 2)
+        stage = 2
+        sock.off("data", onData)
+        const target = net.connect(port, host === "127.0.0.1" ? "127.0.0.1" : host)
+        target.on("error", () => {
+          sock.write(Buffer.from([5, 5, 0, 1, 0, 0, 0, 0, 0, 0]))
+          sock.end()
+        })
+        target.once("connect", () => {
+          sock.write(Buffer.from([5, 0, 0, 1, 0, 0, 0, 0, 0, 0]))
+          if (rest.length) target.write(rest)
+          sock.pipe(target)
+          target.pipe(sock)
+        })
+        sock.on("close", () => target.destroy())
+        target.on("close", () => sock.destroy())
+      }
+    }
+    sock.on("data", onData)
+  })
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r))
+  return { port: (server.address() as net.AddressInfo).port, count: () => connections, close: () => new Promise<void>((r) => server.close(() => r())) }
+}
+
+/** HTTP proxy (absolute-form) roundtrip through the gateway */
+function startHttpEcho() {
+  const server = net.createServer((sock) => {
+    sock.on("error", () => {})
+    let buf = Buffer.alloc(0)
+    sock.on("data", (d) => {
+      buf = Buffer.concat([buf, d])
+      const headEnd = buf.indexOf("\r\n\r\n")
+      if (headEnd < 0) return
+      const head = buf.subarray(0, headEnd).toString("latin1")
+      const cl = Number.parseInt((head.split("\r\n").find((l) => /^content-length:/i.test(l)) ?? "").split(":")[1] ?? "0", 10) || 0
+      if (buf.length < headEnd + 4 + cl) return
+      const body = buf.subarray(headEnd + 4, headEnd + 4 + cl).toString("latin1")
+      const payload = `${head}\r\nbody=${body}`
+      sock.write(
+        `HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: ${Buffer.byteLength(payload)}\r\nConnection: close\r\n\r\n${payload}`,
+      )
+      sock.destroy()
+    })
+  })
+  return new Promise<{ port: number; close: () => Promise<void> }>((resolve) => {
+    server.listen(0, "127.0.0.1", () =>
+      resolve({ port: (server.address() as net.AddressInfo).port, close: () => new Promise<void>((r) => { server.close(); server.closeAllConnections?.(); r() }) }),
+    )
+  })
+}
+
+function throughProxy(gwPort: number, raw: string, until = "\r\n\r\n", timeoutMs = 5000): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const sock = net.connect(gwPort, "127.0.0.1")
+    let buf = ""
+    const timer = setTimeout(() => {
+      sock.destroy()
+      reject(new Error(`timeout waiting for the proxy (got: ${JSON.stringify(buf.slice(0, 200))})`))
+    }, timeoutMs)
+    const done = () => {
+      clearTimeout(timer)
+      resolve(buf)
+    }
+    sock.on("error", reject)
+    sock.on("connect", () => sock.write(raw))
+    sock.on("data", (d) => {
+      buf += d.toString("latin1")
+      if (buf.includes(until)) done()
+    })
+    sock.on("close", done)
+    sock.on("end", done)
+  })
+}
+
+test("gateway HTTP proxy: absolute-form GET/POST are forwarded; 407 without auth; 405 for https", async () => {
+  const upstream = await startPipeUpstream()
+  cleanup.push(upstream.close)
+  const echo = await startHttpEcho()
+  cleanup.push(echo.close)
+  const gw = await startGateway(makeCtx({ upstreamPort: upstream.port, directEnabled: false, protocols: ["socks", "http"] }))
+  cleanup.push(gw.close)
+
+  const auth = Buffer.from(`${USER}:${PASS}`).toString("base64")
+
+  const get = await throughProxy(
+    gw.port,
+    `GET http://127.0.0.1:${echo.port}/hello?x=1 HTTP/1.1\r\nHost: 127.0.0.1:${echo.port}\r\nProxy-Authorization: Basic ${auth}\r\n\r\n`,
+  )
+  assert.match(get, /^HTTP\/1\.1 200/)
+  assert.match(get, /GET \/hello\?x=1 HTTP\/1\.1/ )
+  assert.equal(upstream.count(), 1)
+
+  const post = await throughProxy(
+    gw.port,
+    `POST http://127.0.0.1:${echo.port}/submit HTTP/1.1\r\nHost: 127.0.0.1:${echo.port}\r\nContent-Length: 12\r\nProxy-Authorization: Basic ${auth}\r\n\r\nbody-payload`,
+  )
+  assert.match(post, /^HTTP\/1\.1 200/)
+  assert.match(post, /POST \/submit HTTP\/1\.1/ )
+  assert.match(post, /body=body-payload/ )
+  assert.equal(upstream.count(), 2)
+
+  const noAuth = await throughProxy(gw.port, `GET http://127.0.0.1:${echo.port}/ HTTP/1.1\r\nHost: 127.0.0.1:${echo.port}\r\n\r\n`)
+  assert.match(noAuth, /407/)
+
+  const https = await throughProxy(
+    gw.port,
+    `GET https://example.com/ HTTP/1.1\r\nHost: example.com\r\nProxy-Authorization: Basic ${auth}\r\n\r\n`,
+  )
+  assert.match(https, /405/)
+
+  assert.equal(upstream.count(), 2, "407 and 405 must not dial")
+})
+
 // ---------------------------------------------------------------------------------------------------------
-// Shadowsocks: the key that authenticates the first AEAD chunk picks the exit; no dial before auth
+// Shadowsocks: the key authenticating the first AEAD chunk picks the exit; no dial before auth
 // ---------------------------------------------------------------------------------------------------------
 
 /** Full SS roundtrip: seal with `password`, expect the echo payload sealed back with the same key. */
