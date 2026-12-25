@@ -65,6 +65,8 @@ export interface AetherStatus {
   /** AUTO_START=1: the tunnel is started automatically after every restart of the panel. */
   autoStart: boolean
   persistence: PersistenceInfo
+  /** Active persistence backend: fs, s3/u3, postgres, mysql or valkey/kv. */
+  storage: string
   watchdog: WatchdogStatus
   bestConfig: BestConfigStatus
   lastGood: SavedPreset | null

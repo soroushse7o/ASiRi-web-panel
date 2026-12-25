@@ -6,6 +6,7 @@ import path from "node:path"
 import { saveOptions } from "./config-store"
 import { directExitEnabled } from "./relay"
 import { autoStartShare, getShareStatus, stopShare } from "./share"
+import { storageDriverLabel } from "./storage"
 import type { AetherStatus, ExitInfo, LogLine, Phase, StartOptions } from "./types"
 
 // Serverless deployments expose /var/task as the working directory, which is read-only.
@@ -272,6 +273,7 @@ export function getStatus(): Omit<AetherStatus, "savedOptions" | "autoStart" | "
     uptimeSec: state.connectedAt ? Math.floor((now - state.connectedAt) / 1000) : null,
     runningSec: state.startedAt && state.proc ? Math.floor((now - state.startedAt) / 1000) : null,
     logs: state.logs.slice(-250),
+    storage: storageDriverLabel(),
     share: getShareStatus(),
   }
 }

@@ -180,6 +180,7 @@ export function Dashboard({ initialStatus }: { initialStatus: AetherStatus }) {
 
       <footer className="mx-auto w-full max-w-6xl px-4 pb-6 text-[11px] leading-relaxed text-muted">
         ASiRi panel — رابط غیررسمی برای مدیریت تونل aether. وضعیت از سرور هم‌زمان به‌روز می‌شود.
+        · Storage: <code dir="ltr">{status.storage ?? "fs"}</code>
       </footer>
     </div>
   )

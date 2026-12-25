@@ -197,6 +197,21 @@ export function storageDriver(): StorageDriver {
   return driver
 }
 
+export function storageDriverLabel(driverOverride?: StorageDriver): string {
+  switch (driverOverride ?? driver) {
+    case "fs":
+      return "fs (local; Volume recommended)"
+    case "s3":
+      return "S3/U3"
+    case "postgres":
+      return "Postgres"
+    case "mysql":
+      return "MySQL"
+    case "valkey":
+      return "Valkey/KV"
+  }
+}
+
 export function initStorage(): Promise<void> {
   if (ready) return ready
   ready = (async () => {
