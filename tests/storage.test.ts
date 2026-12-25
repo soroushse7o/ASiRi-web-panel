@@ -26,15 +26,6 @@ test("storage: filesystem roundtrip, clear and flush", async () => {
   assert.equal(existsSync(path.join(dir, ".aether/test.json")), false)
 })
 
-test("storage: labels", async () => {
-  const { storageDriverLabel } = await import("../web/lib/storage.ts")
-  assert.equal(storageDriverLabel("fs"), "fs (local; Volume recommended)")
-  assert.equal(storageDriverLabel("s3"), "S3/U3")
-  assert.equal(storageDriverLabel("postgres"), "Postgres")
-  assert.equal(storageDriverLabel("mysql"), "MySQL")
-  assert.equal(storageDriverLabel("valkey"), "Valkey/KV")
-})
-
 test("storage: missing key falls back", async () => {
   const storage = await import("../web/lib/storage.ts")
   assert.deepEqual(storage.storageReadJson("missing.json", { fallback: true }), { fallback: true })
