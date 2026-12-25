@@ -5,6 +5,7 @@ import { Check, Copy, Radio, RefreshCw } from "lucide-react"
 import {
   buildTelegramProxyLink,
   buildTelegramProxyWebLink,
+  buildTelegramProxyWebProxyLink,
   formatTelegramProxy,
   parseTelegramProxyLink,
   secretToHex,
@@ -52,12 +53,13 @@ export function TelegramProxyCard() {
   const hexSecret = secretToHex(secret)
   const link = valid ? buildTelegramProxyLink(server.trim(), port, secret) : ""
   const webLink = valid ? buildTelegramProxyWebLink(server.trim(), port, secret) : ""
+  const webProxyLink = valid ? buildTelegramProxyWebProxyLink(server.trim(), secret) : ""
   const plain = valid ? formatTelegramProxy(server.trim(), port, hexSecret) : ""
 
   function applyPasted() {
     const parsed = parseTelegramProxyLink(pasted)
     if (!parsed) {
-      setPasteError("لینک متوجه نشد؛ لینک tg:// یا t.me/proxy را کامل پیست کنید.")
+      setPasteError("لینک متوجه نشد؛ لینک tg://، t.me/proxy یا t.me/webproxy را کامل پیست کنید.")
       return
     }
     setServer(parsed.server)
@@ -94,7 +96,7 @@ export function TelegramProxyCard() {
           <input
             value={pasted}
             onChange={(e) => setPasted(e.target.value)}
-            placeholder="tg://proxy?... یا https://t.me/proxy?..."
+            placeholder="tg://proxy?... یا t.me/proxy یا t.me/webproxy?..."
             dir="ltr"
             className="min-h-11 flex-1 rounded-xl border border-border bg-surface-2 px-3 font-mono text-xs outline-none focus-visible:border-accent"
           />
@@ -152,6 +154,7 @@ export function TelegramProxyCard() {
         <div className="flex flex-col gap-2">
           <CopyField label="لینک tg:// (در تلگرام باز می‌شود)" value={link} copied={copied === "link"} onCopy={() => copy(link, "link")} />
           <CopyField label="لینک t.me (قابل ارسال/باز کردن)" value={webLink} copied={copied === "web"} onCopy={() => copy(webLink, "web")} />
+          <CopyField label="لینک Web Proxy (t.me/webproxy)" value={webProxyLink} copied={copied === "webproxy"} onCopy={() => copy(webProxyLink, "webproxy")} />
           <div className="mt-1 flex flex-col gap-1 border-t border-border pt-2">
             <span className="text-xs text-muted">مقادیر برای ورود دستی (هر کدام جدا کپی شود)</span>
             <CopyField label="سرور" value={server.trim()} copied={copied === "server"} onCopy={() => copy(server.trim(), "server")} />

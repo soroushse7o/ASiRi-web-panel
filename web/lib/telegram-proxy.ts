@@ -15,6 +15,11 @@ export function buildTelegramProxyWebLink(server: string, port: number, secret: 
   return `https://t.me/proxy?server=${encodeURIComponent(server)}&port=${port}&secret=${encodeURIComponent(secret)}`
 }
 
+/** Telegram Web proxy link (no port: defaults to 443). */
+export function buildTelegramProxyWebProxyLink(server: string, secret: string): string {
+  return `https://t.me/webproxy?server=${encodeURIComponent(server)}&secret=${encodeURIComponent(secret)}`
+}
+
 /** Converts a base64/base64url MTProto secret to hex (or returns hex unchanged). */
 export function secretToHex(secret: string): string {
   const s = secret.trim()
@@ -32,11 +37,11 @@ export function secretToHex(secret: string): string {
 
 /** Parses a tg://proxy?... or https://t.me/proxy?... link into its parts. */
 export function parseTelegramProxyLink(input: string): { server: string; port: number; secret: string } | null {
-  const match = input.trim().match(/^(?:tg:\/\/proxy\?|https?:\/\/t\.me\/proxy\?)(.*)$/i)
+  const match = input.trim().match(/^(?:tg:\/\/proxy\?|https?:\/\/t\.me\/(?:proxy|webproxy)\?)(.*)$/i)
   if (!match) return null
   const params = new URLSearchParams(match[1])
   const server = params.get("server") ?? ""
-  const port = Number(params.get("port") ?? "0")
+  const port = Number(params.get("port") ?? "443")
   const secret = params.get("secret") ?? ""
   if (!server || !secret || !Number.isFinite(port) || port <= 0) return null
   return { server, port, secret }
