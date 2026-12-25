@@ -1,10 +1,12 @@
-import { storageClearText, storageFlush, storageReadText, storageWriteText } from "@/lib/storage"
+import { readFileSync, writeFileSync } from "node:fs"
 import { getFullStatus } from "@/lib/status"
 import {
+  clearPanelSettingsFile,
   loadPanelSettings,
   panelSettingsFromEnv,
   panelSettingsToEnv,
   savePanelSettings,
+  filePathForSettings,
   type PanelSettings,
 } from "@/lib/panel-settings"
 import { restartShare } from "@/lib/share"
@@ -12,16 +14,29 @@ import { restartShare } from "@/lib/share"
 export const dynamic = "force-dynamic"
 
 function readPreviousFile(): string | null {
-  return storageReadText("panel-settings.json")
+  try {
+    return readFileSync(filePathForSettings(), "utf8")
+  } catch {
+    return null
+  }
 }
 
 function restore(previousFile: string | null): void {
-  if (previousFile === null) storageClearText("panel-settings.json")
-  else storageWriteText("panel-settings.json", previousFile)
+  try {
+    if (previousFile === null) clearPanelSettingsFile()
+    else writeFileSync(filePathForSettings(), previousFile, { mode: 0o600 })
+  } catch {
+    /* best effort */
+  }
 }
 
 function isPersisted(): boolean {
-  return storageReadText("panel-settings.json") !== null
+  try {
+    readFileSync(filePathForSettings(), "utf8")
+    return true
+  } catch {
+    return false
+  }
 }
 
 export async function GET() {
@@ -42,10 +57,8 @@ export async function PUT(req: Request) {
 
   try {
     await restartShare()
-    await storageFlush()
   } catch (err) {
     restore(previousFile)
-    await storageFlush().catch(() => undefined)
     // Put the environment back so the running process keeps the old behavior, then try once more.
     panelSettingsToEnv(previousSettings)
     await restartShare().catch(() => undefined)

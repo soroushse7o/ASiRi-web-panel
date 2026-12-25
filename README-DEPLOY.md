@@ -74,17 +74,6 @@ DIRECT_EXIT=1
 ### ۵) Redeploy
 بعد از ساخت Volume و تنظیم متغیرها، سرویس را Redeploy کنید. بعد به [چک‌لیست](#fa-check) بروید.
 
-### ۲b) بدون Volume: Railway Storage
-اگر Volume نمی‌خواهی یا نداری، وضعیت پنل (تنظیمات تونل، تنظیمات درگاه، توکن اشتراک و تنظیمات اشتراک) را میتوانی در یک سرویس storage Railway نگه داری. با `STORAGE_DRIVER`:
-
-- `fs` (پیش‌فرض): فایل‌ها در `$TMPDIR/.aether`؛ بدون Volume در هر دپلوی/ری‌استارت پاک می‌شوند.
-- `s3` یا `u3`: سازگار با S3 (U3). `S3_BUCKET`/`U3_BUCKET`، `S3_ENDPOINT`/`U3_ENDPOINT`، `S3_REGION`/`U3_REGION`، `S3_ACCESS_KEY_ID`/`U3_ACCESS_KEY_ID`، `S3_SECRET_ACCESS_KEY`/`U3_SECRET_ACCESS_KEY`.
-- `postgres`: `POSTGRES_URL` یا `DATABASE_URL` (جدول `aether_storage` خودکار ساخته می‌شود).
-- `mysql`: `MYSQL_URL` یا `MYSQL_HOST`/`MYSQL_PORT`/`MYSQL_USER`/`MYSQL_PASSWORD`/`MYSQL_DATABASE`.
-- `valkey`/`redis`/`kv`: `VALKEY_URL` یا `REDIS_URL` یا `KV_URL`.
-
-کلیدها: `tunnel-config.json`، `panel-settings.json`، `subscription.json`، `share-settings.json`. در بوت لود می‌شود و قبل از خاموش/ری‌استارت flush می‌شود. هشدارها: فقط تک‌اینستانس؛ مهاجرت خودکار از fs به remote نیست (فایل‌های JSON را به سرویس جدید منتقل کن/آپلود کن)؛ هویت/آخرین gateway خودِ Aether ممکن است همچنان در مسیر محلی بماند و برای آن Volume لازم است؛ driver نامعتبر/بدون دسترسی باعث بوت‌شدن نخواهد شد (fail fast).
-
 <a id="fa-render"></a>
 ## Render
 Render فقط یک پورت HTTP را عمومی می‌کند؛ پس **فقط رله‌ی WebSocket (VLESS/Trojan)** کار می‌کند و رله‌ی TCP عمومی ندارید. اگر SOCKS/Shadowsocks مستقیم می‌خواهید از Railway یا VPS استفاده کنید.
@@ -294,17 +283,6 @@ To show each exit IP the panel opens a real CONNECT through the gateway and requ
 
 ### 5) Redeploy
 After creating the volume and setting the variables, redeploy, then follow the [checklist](#en-check).
-
-### 3-c) No volume: Railway Storage
-If you do not have (or do not want) a Volume, the panel state (tunnel config, gateway settings, subscription token, share settings) can live in a Railway storage service. Set `STORAGE_DRIVER`:
-
-- `fs` (default): files under `$TMPDIR/.aether`; they are wiped on redeploy/restart without a Volume.
-- `s3` or `u3`: S3-compatible (U3). `S3_BUCKET`/`U3_BUCKET`, `S3_ENDPOINT`/`U3_ENDPOINT`, `S3_REGION`/`U3_REGION`, `S3_ACCESS_KEY_ID`/`U3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`/`U3_SECRET_ACCESS_KEY`.
-- `postgres`: `POSTGRES_URL` or `DATABASE_URL` (the `aether_storage` table is created automatically).
-- `mysql`: `MYSQL_URL` or `MYSQL_HOST`/`MYSQL_PORT`/`MYSQL_USER`/`MYSQL_PASSWORD`/`MYSQL_DATABASE`.
-- `valkey`/`redis`/`kv`: `VALKEY_URL` or `REDIS_URL` or `KV_URL`.
-
-Keys: `tunnel-config.json`, `panel-settings.json`, `subscription.json`, `share-settings.json`. They are loaded at boot and flushed before shutdown/restart. Caveats: single instance only; there is no automatic fs-to-remote migration (move/upload the JSON files yourself); Aether's own identity/last gateway may still be local and need a Volume; an unknown driver or missing credentials fails fast at boot.
 
 <a id="en-render"></a>
 ## Render
