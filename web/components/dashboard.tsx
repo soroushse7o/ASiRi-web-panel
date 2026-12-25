@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import useSWR from "swr"
 import { LayoutDashboard, Radio, RefreshCw, ScrollText, Settings2 } from "lucide-react"
 import { InstallCard } from "./install-card"
@@ -49,6 +49,12 @@ export function Dashboard({ initialStatus }: { initialStatus: AetherStatus }) {
   const [draft, setDraft] = useState<StartOptions>(initialStatus.options ?? initialStatus.savedOptions ?? DEFAULT_OPTIONS)
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
+
+  // Follow the server's saved options (e.g. after a best-config run) instead of showing a stale draft.
+  const savedKey = JSON.stringify(status.savedOptions ?? null)
+  useEffect(() => {
+    setDraft(status.savedOptions ?? DEFAULT_OPTIONS)
+  }, [savedKey, status.savedOptions])
 
   const options = status.running && status.options ? status.options : draft
 

@@ -185,7 +185,7 @@ async function run(base: StartOptions, candidates: ReturnType<typeof buildCandid
   const restore = cancelled && !winner ? base : next
   if (wasRunning && restore) {
     try {
-      startAether(restore, { persist: false })
+      startAether(restore, { persist: true })
     } catch (err) {
       logLine(`[best] could not restart the tunnel: ${(err as Error).message}`, "error")
     }
