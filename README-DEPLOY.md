@@ -28,7 +28,7 @@
 
 | | Railway | Render | VPS |
 | --- | --- | --- | --- |
-| رله‌ی TCP (SOCKS/SS/HTTP) | ✅ با TCP Proxy | ❌ فقط پورت HTTP عمومی است | ✅ |
+| رله‌ی TCP (SOCKS/SS) | ✅ با TCP Proxy | ❌ فقط پورت HTTP عمومی است | ✅ |
 | رله‌ی WebSocket (VLESS/Trojan) | ✅ | ✅ | ✅ (با reverse proxy) |
 | HTTPS خودکار | ✅ | ✅ | با Caddy/Nginx |
 | Volume | ✅ | ✅ (نمونه‌ی پولی) | ✅ |
@@ -62,11 +62,11 @@ DIRECT_EXIT=1
 
 ### ۳-ب) تنظیمات اینباند/اوتباند از پنل (اختیاری)
 
-در کارت **«اینباند و اوتباند»** می‌توانید بدون ترمینال این‌ها را تغییر دهید: پروتکل‌های اینباند (VLESS/Trojan)، مسیر WebSocket، دامنه/پورت عمومی، TLS؛ و برای اوتباند: SOCKS5/HTTP/Shadowsocks، رمز SS و `DIRECT_EXIT`. با «ذخیره و اعمال» مقادیر در فایل `panel-settings.json` (دسترسی ۶۰۰) نوشته و به متغیرهای محیطی تطبیق می‌شود و درگاه یک‌بار از نو باز می‌شود (اتصال‌های فعال چند ثانیه قطع می‌شوند). اگر اعمال نباشد (مثلاً تونل قطع است و `DIRECT_EXIT` خاموش)، تنظیمات به حالت قبل برمی‌گردد.
+در کارت **«اینباند و اوتباند»** می‌توانید بدون ترمینال این‌ها را تغییر دهید: پروتکل‌های اینباند (VLESS/Trojan)، مسیر WebSocket، دامنه/پورت عمومی، TLS؛ و برای اوتباند: SOCKS5/Shadowsocks، رمز SS و `DIRECT_EXIT`. با «ذخیره و اعمال» مقادیر در فایل `panel-settings.json` (دسترسی ۶۰۰) نوشته و به متغیرهای محیطی تطبیق می‌شود و درگاه یک‌بار از نو باز می‌شود (اتصال‌های فعال چند ثانیه قطع می‌شوند). اگر اعمال نباشد (مثلاً تونل قطع است و `DIRECT_EXIT` خاموش)، تنظیمات به حالت قبل برمی‌گردد.
 
 برای نمایش IP هر خروج، پنل یک CONNECT واقعی از همان درگاه می‌زند و روی HTTPS (پیش‌فرض `api.ipify.org`) درخواست می‌دهد — **فقط پورت ۴۴۳**، چون پورت ۸۰ مسدود است. با `EXIT_PROBE_HOST` و `EXIT_PROBE_PORT` می‌توان دامنه/پورت را عوض کرد.
 
-### ۴) رله‌ی TCP (اختیاری، برای SOCKS/Shadowsocks/HTTP)
+### ۴) رله‌ی TCP (اختیاری، برای SOCKS/Shadowsocks)
 1. در **Settings ← Networking ← TCP Proxy** پورت **Application port** را بنویسید، مثلاً `1080`.
 2. در Variables بگذارید: `RELAY_PORT=1080` (**همان عدد**؛ نباید `PORT` یا `PORT+1` باشد).
 3. Railway یک دامنه و پورت تصادفی (مثل `xyz.proxy.rlwy.net:12345`) می‌دهد؛ پنل آن را از `RAILWAY_TCP_PROXY_DOMAIN` و `RAILWAY_TCP_PROXY_PORT` خودکار می‌خواند.
@@ -238,7 +238,7 @@ Platform comparison:
 
 | | Railway | Render | VPS |
 | --- | --- | --- | --- |
-| TCP relay (SOCKS/SS/HTTP) | ✅ via TCP Proxy | ❌ only the HTTP port is public | ✅ |
+| TCP relay (SOCKS/SS) | ✅ via TCP Proxy | ❌ only the HTTP port is public | ✅ |
 | WebSocket relay (VLESS/Trojan) | ✅ | ✅ | ✅ (via reverse proxy) |
 | Automatic HTTPS | ✅ | ✅ | via Caddy/Nginx |
 | Volume | ✅ | ✅ (paid instance) | ✅ |
@@ -272,11 +272,11 @@ Railway sets `RAILWAY_PUBLIC_DOMAIN` and `RAILWAY_VOLUME_MOUNT_PATH` itself. The
 
 ### 3-b) Inbound/outbound settings from the panel (optional)
 
-The **Inbound & outbound** card lets you change, without a shell: inbound protocols (VLESS/Trojan), the WS path, public host/port, TLS; and for the outbound gateway: SOCKS5/HTTP/Shadowsocks, the SS cipher and `DIRECT_EXIT`. "Save & apply" writes `panel-settings.json` (mode 600), mirrors the values into the environment and restarts the relay listeners (active connections drop for a few seconds). If the restart is not possible (e.g. the tunnel is down and `DIRECT_EXIT` is off) the previous settings are restored.
+The **Inbound & outbound** card lets you change, without a shell: inbound protocols (VLESS/Trojan), the WS path, public host/port, TLS; and for the outbound gateway: SOCKS5/Shadowsocks, the SS cipher and `DIRECT_EXIT`. "Save & apply" writes `panel-settings.json` (mode 600), mirrors the values into the environment and restarts the relay listeners (active connections drop for a few seconds). If the restart is not possible (e.g. the tunnel is down and `DIRECT_EXIT` is off) the previous settings are restored.
 
 To show each exit IP the panel opens a real CONNECT through the gateway and requests an HTTPS URL (default `api.ipify.org`) — **port 443 only**, since 80 is blocked. Override it with `EXIT_PROBE_HOST` / `EXIT_PROBE_PORT`.
 
-### 4) TCP relay (optional, for SOCKS/Shadowsocks/HTTP)
+### 4) TCP relay (optional, for SOCKS/Shadowsocks)
 1. **Settings ← Networking ← TCP Proxy**: enter the **Application port**, e.g. `1080`.
 2. Add the variable `RELAY_PORT=1080` (**the same number**; must not be `PORT` or `PORT+1`).
 3. Railway gives you a domain and a random port (like `xyz.proxy.rlwy.net:12345`); the panel reads them from `RAILWAY_TCP_PROXY_DOMAIN` and `RAILWAY_TCP_PROXY_PORT` automatically.
