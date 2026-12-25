@@ -1,14 +1,18 @@
 @import "tailwindcss";
 
 @theme {
-  --color-background: #090b0e;
-  --color-surface: #11151a;
-  --color-surface-2: #181d24;
-  --color-border: #232a33;
-  --color-foreground: #e7eaee;
-  --color-muted: #8b95a3;
+  --color-background: #080a0d;
+  --color-surface: #0f1319;
+  --color-surface-2: #151b23;
+  --color-surface-3: #1b222c;
+  --color-border: #232b36;
+  --color-border-strong: #333d4b;
+  --color-foreground: #e9edf2;
+  --color-muted: #94a1b1;
   --color-accent: #3ddc97;
   --color-accent-foreground: #04140d;
+  --color-direct: #6aa9ff;
+  --color-direct-foreground: #04121f;
   --color-warn: #f5b84a;
   --color-danger: #f26d6d;
 
@@ -21,7 +25,77 @@ html {
 }
 
 body {
-  background: var(--color-background);
+  background-color: var(--color-background);
+  background-image:
+    radial-gradient(900px 520px at 88% -12%, rgba(61, 220, 151, 0.16), transparent 62%),
+    radial-gradient(760px 460px at -10% 4%, rgba(106, 169, 255, 0.14), transparent 60%),
+    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: auto, auto, 52px 52px, 52px 52px;
+  background-attachment: fixed;
   color: var(--color-foreground);
   -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: rgba(61, 220, 151, 0.3);
+  color: #ffffff;
+}
+
+*:focus-visible {
+  outline: 2px solid rgba(61, 220, 151, 0.75);
+  outline-offset: 2px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2a333f transparent;
+}
+
+*::-webkit-scrollbar {
+  height: 10px;
+  width: 10px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #2a333f;
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+@keyframes view-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-view {
+  animation: view-in 180ms ease-out both;
+}
+
+@keyframes result-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-result {
+  animation: result-in 160ms ease-out both;
 }
