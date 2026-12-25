@@ -42,6 +42,15 @@ test("telegram webproxy link: build and parse (no port defaults to 443)", () => 
     port: 8443,
     secret: "0123456789abcdef0123456789abcdef",
   })
+  assert.deepEqual(parseTelegramProxyLink("tg://webproxy?server=example.com&secret=0123456789abcdef0123456789abcdef"), {
+    server: "example.com",
+    port: 443,
+    secret: "0123456789abcdef0123456789abcdef",
+  })
+  assert.equal(
+    buildTelegramProxyWebProxyLink("example.com", "7pZoTru08t7mdbFgfDqNCrt3d3cuZ29vZ2xlLmNvbQ"),
+    "https://t.me/webproxy?server=example.com&secret=ee96684ebbb4f2dee675b1607c3a8d0abb7777772e676f6f676c652e636f6d",
+  )
 })
 
 test("telegram proxy secret validation", () => {

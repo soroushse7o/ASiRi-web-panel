@@ -45,7 +45,7 @@
 - شروع/توقف با یک دکمه؛ پروتکل (`masque`، `wg`، `gool`، `mim`)، ترنسپورت (`h2`/`h3`)، حالت اسکن، نسخه‌ی IP، noize، پورت و اتصال سریع
 - وضعیت زنده، gateway انتخاب‌شده، IP و کشور خروجی، تأخیر، مدت اتصال، لاگ و تست اتصال
 - **دو رله‌ی مستقل:** رله‌ی TCP (Railway TCP Proxy یا VPS خودتان) و دامنه‌ی پنل (WebSocket روی ۴۴۳)
-- **لینک‌ها:** SOCKS5 (`socks://` و `socks5://`)، لینک یک‌لمسی تلگرام، Shadowsocks AEAD (`ss://`)، VLESS+WS+TLS و Trojan+WS+TLS
+- **لینک‌ها:** SOCKS5 (`socks://` و `socks5://`)، لینک یک‌لمسی تلگرام، Shadowsocks AEAD (`ss://`)، VLESS+WS+TLS و Trojan+WS+TLS، به‌همراه لینک Web Proxy (`t.me/webproxy`)
 - **Watchdog** با backoff نمایی و بازگشت خودکار به آخرین کانفیگ سالم
 - **بهترین کانفیگ:** امتحان خودکار ترکیب پروتکل × ترنسپورت × حالت اسکن و ذخیره‌ی برنده
 - ذخیره‌ی تنظیمات تونل روی دیسک (روی Volume) و `AUTO_START=1` برای اتصال خودکار بعد از هر ری‌استارت
@@ -505,7 +505,7 @@ pnpm dev:ws         # اجرای server.mjs برای آزمایش WebSocket ور
 - One-button start/stop; protocol (`masque`, `wg`, `gool`, `mim`), transport (`h2`/`h3`), scan mode, IP version, noize, port and quick reconnect
 - Live status, selected gateway, exit IP/country, latency, uptime, logs and a connection test
 - **Two independent relays:** a TCP relay (Railway TCP Proxy or your own VPS) and the panel domain (WebSocket on 443)
-- **Links:** SOCKS5 (`socks://`, `socks5://`), one-tap Telegram link, Shadowsocks AEAD (`ss://`), VLESS+WS+TLS and Trojan+WS+TLS
+- **Links:** SOCKS5 (`socks://`, `socks5://`), one-tap Telegram link, Shadowsocks AEAD (`ss://`), VLESS+WS+TLS, Trojan+WS+TLS, and a Telegram Web proxy link (`t.me/webproxy`)
 - **Watchdog** with exponential backoff and automatic fallback to the last known-good config
 - **Find best config:** tries protocol × transport × scan mode and saves the winner
 - Tunnel settings persisted to disk (on a volume), plus `AUTO_START=1` to reconnect after every restart
