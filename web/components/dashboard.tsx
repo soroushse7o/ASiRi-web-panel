@@ -2,18 +2,25 @@
 
 import { useState } from "react"
 import useSWR from "swr"
-import { DEFAULT_OPTIONS, type AetherStatus, type StartOptions } from "@/lib/types"
-import { BestCard } from "./best-card"
-import { ConnectionCard } from "./connection-card"
-import { ExitCard } from "./exit-card"
-import { HealthCard } from "./health-card"
+import { LayoutDashboard, Radio, RefreshCw, ScrollText, Settings2 } from "lucide-react"
 import { InstallCard } from "./install-card"
-import { LogsPanel } from "./logs-panel"
+import { LogsView } from "./logs-view"
+import { OverviewView } from "./overview-view"
 import { PersistenceBanner } from "./persistence-banner"
 import { RelaySettingsCard } from "./relay-settings-card"
 import { SettingsCard } from "./settings-card"
 import { ShareCard } from "./share-card"
 import { StatusPill } from "./status-pill"
+import { DEFAULT_OPTIONS, type AetherStatus, type ShareSettings, type StartOptions } from "@/lib/types"
+
+const VIEWS = [
+  { id: "overview", label: "نمای کلی", icon: LayoutDashboard },
+  { id: "share", label: "اشتراک", icon: Radio },
+  { id: "settings", label: "تنظیمات", icon: Settings2 },
+  { id: "logs", label: "لاگ‌ها", icon: ScrollText },
+] as const
+
+type View = (typeof VIEWS)[number]["id"]
 
 const fetcher = (url: string) => fetch(url, { cache: "no-store" }).then((r) => r.json() as Promise<AetherStatus>)
 
@@ -28,12 +35,16 @@ async function postJson<T>(url: string, body?: unknown): Promise<T> {
   return data as T
 }
 
+const tabActive = "border-accent/40 bg-accent/15 text-accent"
+const tabIdle = "border-transparent text-muted hover:bg-white/5 hover:text-foreground"
+
 export function Dashboard({ initialStatus }: { initialStatus: AetherStatus }) {
   const { data, mutate } = useSWR("/api/aether/status", fetcher, {
     fallbackData: initialStatus,
-    refreshInterval: 1500,
+    refreshInterval: 5000,
   })
   const status = data ?? initialStatus
+  const [view, setView] = useState<View>("overview")
   const [draft, setDraft] = useState<StartOptions>(initialStatus.options ?? initialStatus.savedOptions ?? DEFAULT_OPTIONS)
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -53,82 +64,112 @@ export function Dashboard({ initialStatus }: { initialStatus: AetherStatus }) {
     }
   }
 
-  const toggle = () =>
-    act(() =>
-      status.running ? postJson("/api/aether/stop") : postJson<AetherStatus>("/api/aether/start", draft),
-    )
+  const toggle = () => act(() => (status.running ? postJson("/api/aether/stop") : postJson("/api/aether/start", draft)))
+  const startBest = () => act(() => postJson("/api/aether/best"))
+  const cancelBest = () => act(() => postJson("/api/aether/best/cancel"))
+  const startShare = () => act(() => postJson("/api/aether/share/start"))
+  const stopShare = () => act(() => postJson("/api/aether/share/stop"))
+  const saveShare = (settings: ShareSettings) => act(() => postJson("/api/aether/share/settings", settings))
+  const install = () => act(() => postJson("/api/aether/install"))
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-4 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-      <header className="flex items-center justify-between gap-3 py-2">
-        <div className="flex items-center gap-3">
-          <img src="/icon.png" alt="" width={36} height={36} className="size-9 rounded-xl" />
-          <div className="flex flex-col">
-            <h1 className="text-lg font-bold leading-tight">ASiRi</h1>
-            <p className="text-xs text-muted">پنل کنترل aether (غیر رسمی)</p>
+    <div className="min-h-dvh">
+      <header className="sticky top-0 z-30 border-b border-white/5 bg-background/80 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 pt-3">
+          <img src="/icon.png" alt="" width={32} height={32} className="size-8 rounded-xl" />
+          <div className="flex flex-col leading-tight">
+            <span className="text-sm font-bold">ASiRi</span>
+            <span className="text-[11px] text-muted">پنل کنترل تونل</span>
+          </div>
+          <div className="ms-auto flex items-center gap-2">
+            <StatusPill phase={status.phase} />
+            <button
+              type="button"
+              onClick={() => void mutate()}
+              aria-label="به‌روزرسانی"
+              title="به‌روزرسانی"
+              className="grid size-9 place-items-center rounded-xl border border-white/5 bg-surface-2 text-muted transition hover:text-foreground"
+            >
+              <RefreshCw className="size-4" aria-hidden />
+            </button>
           </div>
         </div>
-        <a
-          href="https://github.com/soroushse7o"
-          target="_blank"
-          rel="noopener noreferrer"
-          dir="ltr"
-          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:text-foreground"
-        >
-          <svg aria-hidden viewBox="0 0 16 16" className="size-3.5 fill-current">
-            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z" />
-          </svg>
-          github
-        </a>
-        <StatusPill phase={status.phase} />
+        <nav className="mx-auto mt-3 flex max-w-6xl gap-1 overflow-x-auto px-4 pb-3" aria-label="منوی پنل">
+          {VIEWS.map((item) => {
+            const Icon = item.icon
+            const active = view === item.id
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-current={active ? "page" : undefined}
+                onClick={() => setView(item.id)}
+                className={`flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-sm transition ${active ? tabActive : tabIdle}`}
+              >
+                <Icon className="size-4" aria-hidden />
+                {item.label}
+              </button>
+            )
+          })}
+        </nav>
       </header>
+
+      <main className="mx-auto w-full max-w-6xl px-4 py-5">
+        {actionError && (
+          <div role="alert" className="mb-4 flex items-start gap-3 rounded-2xl border border-danger/40 bg-danger/10 px-4 py-3 text-danger">
+            <span className="text-sm leading-relaxed">{actionError}</span>
+          </div>
+        )}
+
+        <div key={view} className="animate-view flex flex-col gap-4">
+          {view === "overview" && (
+            <OverviewView
+              status={status}
+              options={options}
+              busy={busy}
+              onToggle={toggle}
+              onStartBest={startBest}
+              onCancelBest={cancelBest}
+              onInstall={install}
+              onStartShare={startShare}
+              onStopShare={stopShare}
+            />
+          )}
+
+          {view === "share" &&
+            (status.binary ? (
+              <ShareCard
+                share={status.share}
+                tunnelReady={status.phase === "connected" || status.share.directExit}
+                busy={busy}
+                onStart={startShare}
+                onStop={stopShare}
+                onSave={saveShare}
+              />
+            ) : (
+              <InstallCard onInstall={install} busy={busy} />
+            ))}
+
+          {view === "settings" && (
+            <div className="grid gap-4 lg:grid-cols-2">
+              <SettingsCard
+                value={options}
+                onChange={setDraft}
+                disabled={status.running || status.bestConfig.state === "running"}
+              />
+              <RelaySettingsCard />
+            </div>
+          )}
+
+          {view === "logs" && <LogsView status={status} />}
+        </div>
+      </main>
 
       <PersistenceBanner persistence={status.persistence} />
 
-      <main className="flex flex-col gap-4">
-        {!status.binary ? (
-          <InstallCard onInstall={() => act(() => postJson("/api/aether/install"))} busy={busy} />
-        ) : (
-          <ConnectionCard status={status} options={options} busy={busy} onToggle={toggle} />
-        )}
-
-        {actionError && (
-          <p role="alert" className="rounded-2xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
-            {actionError}
-          </p>
-        )}
-
-        {(status.running || status.share.phase !== "off") && (
-          <ShareCard
-            share={status.share}
-            tunnelReady={status.phase === "connected" || status.share.directExit}
-            busy={busy}
-            onStart={() => act(() => postJson("/api/aether/share/start"))}
-            onStop={() => act(() => postJson("/api/aether/share/stop"))}
-            onSave={(settings) => act(() => postJson("/api/aether/share/settings", settings))}
-          />
-        )}
-
-        {(status.phase === "connected" || status.share.directExit) && <ExitCard exit={status.exit} directExit={status.share.directExit} tunnelConnected={status.phase === "connected"} />}
-
-        {status.binary && (
-          <BestCard
-            best={status.bestConfig}
-            lastGood={status.lastGood}
-            busy={busy}
-            onStart={() => act(() => postJson("/api/aether/best"))}
-            onCancel={() => act(() => postJson("/api/aether/best/cancel"))}
-          />
-        )}
-
-        <SettingsCard value={options} onChange={setDraft} disabled={status.running || status.bestConfig.state === "running"} />
-
-        <RelaySettingsCard />
-
-        <HealthCard status={status} />
-
-        <LogsPanel logs={status.logs} />
-      </main>
+      <footer className="mx-auto w-full max-w-6xl px-4 pb-6 text-[11px] leading-relaxed text-muted">
+        ASiRi panel — رابط غیررسمی برای مدیریت تونل aether. وضعیت از سرور هم‌زمان به‌روز می‌شود.
+      </footer>
     </div>
   )
 }
