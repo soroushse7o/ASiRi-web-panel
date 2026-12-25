@@ -65,7 +65,7 @@ export const saveOptions = (options: StartOptions) => saveConfig({ options })
 export function sameOptions(a: StartOptions | null | undefined, b: StartOptions | null | undefined) {
   if (!a || !b) return false
   return a.protocol === b.protocol && a.transport === b.transport && a.scan === b.scan && a.ip === b.ip &&
-    a.noize === b.noize && a.port === b.port && a.httpProxy === b.httpProxy && a.quickReconnect === b.quickReconnect
+    a.noize === b.noize && a.port === b.port && a.quickReconnect === b.quickReconnect
 }
 
 // ---- persistence detection -------------------------------------------------------------------------------

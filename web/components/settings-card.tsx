@@ -165,13 +165,6 @@ export function SettingsCard({
 
       <div className="flex flex-col gap-3 border-t border-border pt-4">
         <Toggle
-          label="پراکسی HTTP"
-          hint={`روی پورت ${value.port + 1}`}
-          checked={value.httpProxy}
-          onChange={(v) => set("httpProxy", v)}
-          disabled={disabled}
-        />
-        <Toggle
           label="اتصال سریع"
           hint="استفاده از آخرین gateway سالم"
           checked={value.quickReconnect}

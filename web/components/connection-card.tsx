@@ -111,7 +111,6 @@ export function ConnectionCard({
 
       <div className="flex w-full flex-col gap-2">
         <CopyRow label="SOCKS5" value={`127.0.0.1:${options.port}`} />
-        {options.httpProxy && <CopyRow label="HTTP" value={`127.0.0.1:${options.port + 1}`} />}
       </div>
     </section>
   )

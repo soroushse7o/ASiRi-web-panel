@@ -17,7 +17,6 @@ export interface StartOptions {
   ip: IpMode
   noize: NoizeProfile
   port: number
-  httpProxy: boolean
   quickReconnect: boolean
 }
 
@@ -28,7 +27,6 @@ export const DEFAULT_OPTIONS: StartOptions = {
   ip: "4",
   noize: "default",
   port: 1819,
-  httpProxy: false,
   quickReconnect: true,
 }
 
@@ -220,7 +218,6 @@ export function parseOptions(input: unknown): StartOptions {
     ip: oneOf(IP_MODES, o.ip, DEFAULT_OPTIONS.ip),
     noize: oneOf(NOIZE_PROFILES, o.noize, DEFAULT_OPTIONS.noize),
     port: Number.isInteger(port) && port >= 1024 && port <= 65534 ? port : DEFAULT_OPTIONS.port,
-    httpProxy: o.httpProxy === true,
-    quickReconnect: o.quickReconnect !== false,
+      quickReconnect: o.quickReconnect !== false,
   }
 }

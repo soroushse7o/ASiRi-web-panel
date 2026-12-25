@@ -9,7 +9,8 @@ import { OverviewView } from "./overview-view"
 import { PersistenceBanner } from "./persistence-banner"
 import { RelaySettingsCard } from "./relay-settings-card"
 import { SettingsCard } from "./settings-card"
-import { ShareCard } from "./share-card"
+import { ShareCard } from "@/components/share-card"
+import { TelegramProxyCard } from "@/components/telegram-proxy-card"
 import { StatusPill } from "./status-pill"
 import { DEFAULT_OPTIONS, type AetherStatus, type ShareSettings, type StartOptions } from "@/lib/types"
 
@@ -136,19 +137,23 @@ export function Dashboard({ initialStatus }: { initialStatus: AetherStatus }) {
             />
           )}
 
-          {view === "share" &&
-            (status.binary ? (
-              <ShareCard
-                share={status.share}
-                tunnelReady={status.phase === "connected" || status.share.directExit}
-                busy={busy}
-                onStart={startShare}
-                onStop={stopShare}
-                onSave={saveShare}
-              />
-            ) : (
-              <InstallCard onInstall={install} busy={busy} />
-            ))}
+          {view === "share" && (
+            <div className="flex flex-col gap-4">
+              {status.binary ? (
+                <ShareCard
+                  share={status.share}
+                  tunnelReady={status.phase === "connected" || status.share.directExit}
+                  busy={busy}
+                  onStart={startShare}
+                  onStop={stopShare}
+                  onSave={saveShare}
+                />
+              ) : (
+                <InstallCard onInstall={install} busy={busy} />
+              )}
+              <TelegramProxyCard />
+            </div>
+          )}
 
           {view === "settings" && (
             <div className="grid gap-4 lg:grid-cols-2">
