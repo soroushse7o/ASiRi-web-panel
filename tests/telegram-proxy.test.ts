@@ -10,6 +10,7 @@ test("telegram proxy link format", () => {
 
 test("telegram proxy secret validation", () => {
   assert.equal(isHexSecret("0123456789abcdef0123456789abcdef"), true)
+  assert.equal(isHexSecret("ee96684ebbb4f2dee675b1607c3a8d0abb7777772e676f6f676c652e636f6d"), true)
   assert.equal(isHexSecret("0123456789abcdef"), false)
   assert.equal(isHexSecret("zzzz"), false)
 })

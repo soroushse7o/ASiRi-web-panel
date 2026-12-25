@@ -421,3 +421,16 @@ To put a Cloudflare domain in front of the panel: set `ORIGIN` in `worker/wrangl
 | TCP relay "error" | `RELAY_PORT` equals `PORT` or `PORT+1`, or is in use |
 | Tunnel keeps restarting | check `INBOUND_PUBLIC_HOST` and forward the Upgrade header in the reverse proxy, or set `INBOUND_WS=off` |
 | VLESS/Trojan won't connect | sharing must be on; the domain must be on 443 with TLS; the Upgrade header must pass |
+
+
+### ۵) پراکسی تلگرام (MTProto) با اسکریپت خودکار
+
+`scripts/install-telegram-proxy.sh` نصب و اجرا را خودکار می‌کند: نسخه‌ی `mtg` را می‌گیرد، یک secret با FakeTLS ساخته، تنظیمات را در `/etc/mtg/config.toml` می‌نویسد (۶۰۰) و سرویس را بالا می‌آورد (systemd؛ بدون systemd با nohup). لینک‌های `tg://` و `t.me` چاپ و در `/etc/mtg/links.json` ذخیره می‌شوند.
+
+```bash
+sudo ./scripts/install-telegram-proxy.sh --port 443
+# اگر ۴۴۳ اشغال است (مثلاً Caddy) از پورت دیگری استفاده کنید:
+sudo ./scripts/install-telegram-proxy.sh --port 8443
+```
+
+گزینه‌ها: `--domain` (دامنه‌ی FakeTLS، پیش‌فرض www.google.com)، `--public-ip`، `--version`، `--rotate` (تغییر secret)، `--uninstall` (توقف و حذف تنظیمات). اسکریپت روی همان ماشینی اجرا می‌شود که پروکسی باید روی آن باشه؛ در Railway/Render کانتینر/systemd و ریشه ندارید، پس روی VPS یا هاست اصلی اجرا کنید. پانل فقط لینک می‌سازد؛ این اسکریپت نصب و اجرا را انجام می‌دهد. secret تولیدشده با mtg بلندتر از ۳۲ کاراکتر است و کارت تلگرام پانل آن را می‌پذیرد.
