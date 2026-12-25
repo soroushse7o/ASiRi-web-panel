@@ -1,18 +1,15 @@
 // Subscription link for V2Ray clients (v2box etc.): returns the active share nodes.
 import { randomBytes } from "node:crypto"
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
-import path from "node:path"
-import { dataDir } from "./config-store"
+import { storageReadText, storageWriteText } from "./storage"
 import type { RelayLinkInfo, ShareStatus } from "./types"
 
-const FILE = () => path.join(dataDir(), "subscription.json")
 const g = globalThis as unknown as { __aetherSubToken?: string }
 
 export function getSubscriptionToken(): string {
   if (g.__aetherSubToken) return g.__aetherSubToken
   try {
-    const raw = JSON.parse(readFileSync(FILE(), "utf8")) as { token?: string }
-    if (raw.token) {
+    const raw = JSON.parse(storageReadText("subscription.json") ?? "null") as { token?: string } | null
+    if (raw?.token) {
       g.__aetherSubToken = raw.token
       return raw.token
     }
@@ -21,10 +18,9 @@ export function getSubscriptionToken(): string {
   }
   const token = randomBytes(32).toString("hex")
   try {
-    mkdirSync(path.dirname(FILE()), { recursive: true })
-    writeFileSync(FILE(), JSON.stringify({ token, updatedAt: Date.now() }), { mode: 0o600 })
+    storageWriteText("subscription.json", JSON.stringify({ token, updatedAt: Date.now() }))
   } catch {
-    /* ephemeral or read-only: still valid for this process */
+    /* ephemeral: still valid for this process */
   }
   g.__aetherSubToken = token
   return token
