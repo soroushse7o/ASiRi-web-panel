@@ -132,66 +132,6 @@ function RelaySection({ relay }: { relay: RelayInfo }) {
   )
 }
 
-function ExitProbeRow({ exit, title, hint }: { exit: "warp" | "direct"; title: string; hint: string }) {
-  const [ip, setIp] = useState<string | null>(null)
-  const [ms, setMs] = useState<number | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
-
-  async function run() {
-    setLoading(true)
-    setError(null)
-    setIp(null)
-    try {
-      const res = await fetch("/api/aether/share/probe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ exit }),
-      })
-      const data = (await res.json()) as { ok: boolean; ip: string | null; ms: number; error?: string }
-      if (data.ok) {
-        setIp(data.ip)
-        setMs(data.ms)
-      } else {
-        setError(data.error ?? "تست ناموفق بود")
-      }
-    } catch (err) {
-      setError((err as Error).message)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    void run()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  return (
-    <div className="flex flex-col gap-1 rounded-xl bg-surface-2 px-3 py-2">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium">{title}</span>
-        <button
-          type="button"
-          onClick={() => void run()}
-          disabled={loading}
-          className="rounded-lg border border-border px-2 py-1 text-[11px] text-muted disabled:opacity-50"
-        >
-          {loading ? "در حال تست…" : "تست"}
-        </button>
-      </div>
-      <div className="flex items-baseline justify-between gap-2 font-mono text-xs">
-        <span dir="ltr" className="truncate">
-          {ip ?? "—"}
-        </span>
-        {ms !== null && <span className="text-muted">{ms} ms</span>}
-      </div>
-      {error && <span className="text-xs text-danger">{error}</span>}
-      <span className="text-[11px] leading-snug text-muted">{hint}</span>
-    </div>
-  )
-}
-
 interface Draft {
   username: string
   password: string
@@ -265,15 +205,6 @@ export function ShareCard({
         <div className="grid grid-cols-2 gap-2">
           <CopyField label="نام کاربری" value={share.username} />
           <CopyField label="رمز" value={share.password} />
-        </div>
-      )}
-
-      {live && (
-        <div className="grid gap-2 sm:grid-cols-2">
-          <ExitProbeRow exit="warp" title="خروج WARP (Cloudflare)" hint="از تونل Cloudflare خارج می‌شود" />
-          {share.directExit && (
-            <ExitProbeRow exit="direct" title="خروج مستقیم (IP سرور)" hint="TCP مستقیم؛ با تونل خاموش هم کار می‌کند" />
-          )}
         </div>
       )}
 
