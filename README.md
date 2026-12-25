@@ -42,10 +42,10 @@
 
 <a id="fa-features"></a>
 ## امکانات
-- شروع/توقف با یک دکمه؛ پروتکل (`masque`، `wg`، `gool`، `mim`)، ترنسپورت (`h2`/`h3`)، حالت اسکن، نسخه‌ی IP، noize، پورت، پراکسی HTTP و اتصال سریع
+- شروع/توقف با یک دکمه؛ پروتکل (`masque`، `wg`، `gool`، `mim`)، ترنسپورت (`h2`/`h3`)، حالت اسکن، نسخه‌ی IP، noize، پورت و اتصال سریع
 - وضعیت زنده، gateway انتخاب‌شده، IP و کشور خروجی، تأخیر، مدت اتصال، لاگ و تست اتصال
 - **دو رله‌ی مستقل:** رله‌ی TCP (Railway TCP Proxy یا VPS خودتان) و دامنه‌ی پنل (WebSocket روی ۴۴۳)
-- **لینک‌ها:** SOCKS5 (`socks://` و `socks5://`)، لینک یک‌لمسی تلگرام، Shadowsocks AEAD (`ss://`)، HTTP CONNECT، VLESS+WS+TLS و Trojan+WS+TLS
+- **لینک‌ها:** SOCKS5 (`socks://` و `socks5://`)، لینک یک‌لمسی تلگرام، Shadowsocks AEAD (`ss://`)، VLESS+WS+TLS و Trojan+WS+TLS
 - **Watchdog** با backoff نمایی و بازگشت خودکار به آخرین کانفیگ سالم
 - **بهترین کانفیگ:** امتحان خودکار ترکیب پروتکل × ترنسپورت × حالت اسکن و ذخیره‌ی برنده
 - ذخیره‌ی تنظیمات تونل روی دیسک (روی Volume) و `AUTO_START=1` برای اتصال خودکار بعد از هر ری‌استارت
@@ -75,7 +75,6 @@
 | `3000` (`PORT`) | پنل (HTTP) و WebSocket ورودی VLESS/Trojan | عمومی (ترجیحاً پشت HTTPS) |
 | `RELAY_PORT` | رله‌ی TCP (gateway) | عمومی؛ فقط با نام کاربری/رمز محافظت می‌شود |
 | `1819` | SOCKS5 محلی Aether (قابل تغییر در پنل) | فقط `127.0.0.1` |
-| `1820` | پراکسی HTTP اختیاری Aether (پورت SOCKS + ۱) | فقط `127.0.0.1` |
 | تصادفی (یا `GATEWAY_PORT`) | gateway داخلی | فقط `127.0.0.1` |
 
 ### تصاویر معرفی
@@ -115,7 +114,6 @@
 | پورت / مسیر | کاربرد | دسترسی |
 | --- | --- | --- |
 | `1819` (TCP) | SOCKS5 محلی، **بدون رمز**؛ با `--bind` یا `AETHER_SOCKS` عوض می‌شود | فقط `127.0.0.1` |
-| پورت SOCKS + ۱ (اختیاری) | پراکسی HTTP (`--http-proxy`)؛ پنل آن را روی `1820` باز می‌کند | فقط `127.0.0.1` |
 | پورت gateway | با اسکن انتخاب می‌شود و تابع شبکه است. مثال‌های مستندات Aether: `443` (MASQUE) و `2408` (WireGuard/gool) | خروجی به Cloudflare |
 | `/data` (فقط Docker خود Aether) | هویت WARP و آخرین gateway سالم (`*-lastconn.toml`) | Volume |
 
@@ -215,7 +213,7 @@ docker run -d --name asiri-panel --restart unless-stopped \
 
 کدام لینک را انتخاب کنم؟
 - **رمزنگاری‌شده و توصیه‌شده:** Shadowsocks، VLESS+WS+TLS، Trojan+WS+TLS.
-- **SOCKS5 و HTTP CONNECT رمزنگاری ندارند.** نام کاربری، رمز و ترافیک بین کلاینت و رله متن ساده می‌رود (در پنل با «بدون رمزنگاری» مشخص شده). برای تلگرام راحت است ولی روی شبکه‌های ناامن توصیه نمی‌شود.
+- **SOCKS5 رمزنگاری ندارد.** نام کاربری، رمز و ترافیک بین کلاینت و رله متن ساده می‌رود (در پنل با «بدون رمزنگاری» مشخص شده). برای تلگرام راحت است ولی روی شبکه‌های ناامن توصیه نمی‌شود.
 - VLESS/Trojan شبیه HTTPS معمولی روی ۴۴۳ دیده می‌شود و معمولاً در شبکه‌های سخت‌گیر بهتر عمل می‌کند.
 
 تست از ترمینال:
@@ -406,7 +404,7 @@ docker run -d --name asiri-panel --restart unless-stopped \
 - gateway رله به ورود اشتباه عمداً کند پاسخ می‌دهد (از ۰٫۲۵ تا ۵ ثانیه) و پروب‌های Shadowsocks را بی‌صدا قطع می‌کند. بیش از ۱۰ ورود اشتباه در دقیقه یک اعلان `relay_error` می‌فرستد، اما IP بلاک نمی‌شود (پشت پراکسی‌ها همه یک IP دیده می‌شوند).
 - `RELAY_PORT` از اینترنت در دسترس است و تنها محافظ آن نام کاربری/رمز است. رمز قوی بگذارید و در صورت نیاز فقط Shadowsocks را فعال کنید: `SHARE_PROTOCOLS=ss`.
 - مسیر WebSocket (VLESS/Trojan) عمداً Basic Auth ندارد (کلاینت‌ها نمی‌توانند) و فقط با مسیر مخفی و UUID/رمزِ مشتق‌شده از اطلاعات اشتراک محافظت می‌شود؛ آن‌ها را لو ندهید. وقتی اشتراک خاموش است، این مسیر `404` می‌دهد.
-- SOCKS5 و HTTP CONNECT رمزنگاری‌شده نیستند؛ برای شبکه‌های ناامن از Shadowsocks/VLESS/Trojan استفاده کنید.
+- SOCKS5 رمزنگاری‌شده نیستند؛ برای شبکه‌های ناامن از Shadowsocks/VLESS/Trojan استفاده کنید.
 - اعلان `subscription_changed` رمز را شامل می‌شود؛ فقط به کانال خصوصی بفرستید.
 - فایل تنظیمات تونل با دسترسی ۰۶۰۰ روی Volume نوشته می‌شود و رمز اشتراک را شامل نمی‌شود.
 - هدرهای امنیتی پیش‌فرض Next.js تنظیم شده‌اند: `X-Content-Type-Options`، `Strict-Transport-Security`، `X-Frame-Options`، `Referrer-Policy` و `Permissions-Policy`.
@@ -426,7 +424,7 @@ docker run -d --name asiri-panel --restart unless-stopped \
 | «ابتدا تونل را وصل کنید» هنگام ساخت آدرس | اشتراک فقط وقتی تونل متصل است شروع می‌شود |
 | `No relay is enabled…` | حداقل یک رله لازم است: `RELAY_PORT` یا دامنه‌ی HTTPS پنل (`INBOUND_PUBLIC_HOST` / دامنه‌ی Railway/Render) |
 | رله‌ی TCP در حالت «منتظر آدرس عمومی» | TCP Proxy را در Railway فعال کنید یا `RELAY_PUBLIC_HOST` و `RELAY_PUBLIC_PORT` بدهید |
-| رله‌ی TCP «خطا» می‌دهد | `RELAY_PORT` با `PORT` یا `PORT+1` یکی است یا پورت اشغال است (از `1819`/`1820` هم استفاده نکنید) |
+| رله‌ی TCP «خطا» می‌دهد | `RELAY_PORT` با `PORT` یا `PORT+1` یکی است یا پورت اشغال است (از پورت SOCKS (`1819`) هم استفاده نکنید) |
 | لینک‌ها بعد از هر ری‌استارت عوض می‌شوند | `SHARE_USERNAME` و `SHARE_PASSWORD` را در متغیرهای محیطی بگذارید (Volume آن‌ها را نگه نمی‌دارد) |
 | تونل هر چند دقیقه ری‌استارت می‌شود | health check از مسیر عمومی شکست می‌خورد: `INBOUND_PUBLIC_HOST`، گواهی TLS و ارسال هدر Upgrade در reverse proxy را بررسی کنید یا `INBOUND_WS=off` بگذارید |
 | VLESS/Trojan وصل نمی‌شود | اشتراک باید روشن باشد؛ دامنه روی ۴۴۳ با TLS در دسترس باشد؛ مسیر درست باشد؛ reverse proxy هدر Upgrade را پاس دهد |
@@ -504,10 +502,10 @@ pnpm dev:ws         # اجرای server.mjs برای آزمایش WebSocket ور
 
 <a id="en-features"></a>
 ## Features
-- One-button start/stop; protocol (`masque`, `wg`, `gool`, `mim`), transport (`h2`/`h3`), scan mode, IP version, noize, port, HTTP proxy and quick reconnect
+- One-button start/stop; protocol (`masque`, `wg`, `gool`, `mim`), transport (`h2`/`h3`), scan mode, IP version, noize, port and quick reconnect
 - Live status, selected gateway, exit IP/country, latency, uptime, logs and a connection test
 - **Two independent relays:** a TCP relay (Railway TCP Proxy or your own VPS) and the panel domain (WebSocket on 443)
-- **Links:** SOCKS5 (`socks://`, `socks5://`), one-tap Telegram link, Shadowsocks AEAD (`ss://`), HTTP CONNECT, VLESS+WS+TLS and Trojan+WS+TLS
+- **Links:** SOCKS5 (`socks://`, `socks5://`), one-tap Telegram link, Shadowsocks AEAD (`ss://`), VLESS+WS+TLS and Trojan+WS+TLS
 - **Watchdog** with exponential backoff and automatic fallback to the last known-good config
 - **Find best config:** tries protocol × transport × scan mode and saves the winner
 - Tunnel settings persisted to disk (on a volume), plus `AUTO_START=1` to reconnect after every restart
@@ -537,7 +535,6 @@ client ──► relays ─────┤                               │
 | `3000` (`PORT`) | Panel (HTTP) and the VLESS/Trojan WebSocket inbound | public (preferably behind HTTPS) |
 | `RELAY_PORT` | TCP relay (gateway) | public; protected only by username/password |
 | `1819` | local Aether SOCKS5 (changeable in the panel) | `127.0.0.1` only |
-| `1820` | optional Aether HTTP proxy (SOCKS port + 1) | `127.0.0.1` only |
 | random (or `GATEWAY_PORT`) | internal gateway | `127.0.0.1` only |
 
 ### Overview images
@@ -577,7 +574,6 @@ apps (browser, Telegram, curl, …)
 | Port / path | Purpose | Exposure |
 | --- | --- | --- |
 | `1819` (TCP) | local SOCKS5, **no authentication**; changed with `--bind` or `AETHER_SOCKS` | `127.0.0.1` only |
-| SOCKS port + 1 (optional) | HTTP proxy (`--http-proxy`); the panel opens it on `1820` | `127.0.0.1` only |
 | gateway port | chosen by the scan and network-dependent. Examples from Aether's docs: `443` (MASQUE) and `2408` (WireGuard/gool) | outbound to Cloudflare |
 | `/data` (Aether's own Docker image only) | WARP identity and the last known-good gateway (`*-lastconn.toml`) | Volume |
 
@@ -625,7 +621,6 @@ Editable only while the tunnel is **off**; saved to disk on every start.
 | IP version | `4` · `6` · `dual` | `4` | |
 | Obfuscation (noize) | `default` · `off` · `light` · `firewall` · `balanced` · `gfw` · `aggressive` | `default` | `default` passes no flag to Aether |
 | SOCKS5 port | 1024–65534 | `1819` | `127.0.0.1` only |
-| HTTP proxy | on/off | off | on `port + 1` |
 | Quick reconnect | on/off | **on** | `--quick-reconnect` / `--no-quick-reconnect` |
 
 If the Aether binary is missing (normally only outside Docker), an "Install Aether" card replaces the connection card. The button downloads the pinned release (`AETHER_VERSION`) and verifies its checksum. Non-Linux systems and architectures other than x64/arm64 are not supported by the installer.
@@ -888,7 +883,7 @@ Example: `curl -u admin:PASSWORD https://your-domain/api/aether/status`
 | "Connect the tunnel first" when sharing | sharing starts only while the tunnel is connected |
 | `No relay is enabled…` | at least one relay is needed: `RELAY_PORT` or the panel's HTTPS domain (`INBOUND_PUBLIC_HOST` / the Railway/Render domain) |
 | TCP relay "pending" | enable TCP Proxy on Railway or set `RELAY_PUBLIC_HOST` and `RELAY_PUBLIC_PORT` |
-| TCP relay "error" | `RELAY_PORT` equals `PORT` or `PORT+1`, or is in use (also avoid `1819`/`1820`) |
+| TCP relay "error" | `RELAY_PORT` equals `PORT` or `PORT+1`, or is in use (also avoid the SOCKS port (`1819`)) |
 | Links change after every restart | set `SHARE_USERNAME` and `SHARE_PASSWORD` as environment variables (a volume does not keep them) |
 | Tunnel restarts every few minutes | the public-path health check fails: check `INBOUND_PUBLIC_HOST`, the TLS certificate and that the reverse proxy forwards the Upgrade header, or set `INBOUND_WS=off` |
 | VLESS/Trojan won't connect | sharing must be on; the domain must be reachable on 443 with TLS; the path must be right; the reverse proxy must forward the Upgrade header |

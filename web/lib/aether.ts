@@ -134,7 +134,9 @@ export function buildArgs(o: StartOptions): string[] {
   if (o.protocol !== "wg") args.push(o.transport === "h2" ? "--h2" : "--h3")
   if (o.noize !== "default") args.push("--noize", o.noize)
   args.push("--bind", `127.0.0.1:${o.port}`)
-  args.push(o.quickReconnect ? "--quick-reconnect" : "--no-quick-reconnect")
+  // An explicit family must not silently reuse a last-known gateway from the other family
+  // (quick-reconnect would otherwise fall back to IPv4 when the user chose IPv6).
+  args.push(o.quickReconnect && o.ip === "dual" ? "--quick-reconnect" : "--no-quick-reconnect")
   return args
 }
 
