@@ -2,7 +2,13 @@
 
 import { useEffect, useState } from "react"
 import { Check, Copy, Radio, RefreshCw } from "lucide-react"
-import { buildTelegramProxyLink, formatTelegramProxy, isHexSecret } from "@/lib/telegram-proxy"
+import {
+  buildTelegramProxyLink,
+  buildTelegramProxyWebLink,
+  formatTelegramProxy,
+  parseTelegramProxyLink,
+  secretToHex,
+} from "@/lib/telegram-proxy"
 
 function newSecret() {
   const bytes = new Uint8Array(16)
@@ -35,14 +41,31 @@ export function TelegramProxyCard() {
   const [server, setServer] = useState("")
   const [port, setPort] = useState(443)
   const [secret, setSecret] = useState("")
+  const [pasted, setPasted] = useState("")
+  const [pasteError, setPasteError] = useState<string | null>(null)
   const [copied, setCopied] = useState<string | null>(null)
 
   useEffect(() => setServer(window.location.host), [])
   useEffect(() => setSecret(newSecret()), [])
 
-  const valid = server.trim() !== "" && isHexSecret(secret)
+  const valid = server.trim() !== "" && Number.isFinite(port) && port > 0 && secret.trim() !== ""
+  const hexSecret = secretToHex(secret)
   const link = valid ? buildTelegramProxyLink(server.trim(), port, secret) : ""
-  const plain = valid ? formatTelegramProxy(server.trim(), port, secret) : ""
+  const webLink = valid ? buildTelegramProxyWebLink(server.trim(), port, secret) : ""
+  const plain = valid ? formatTelegramProxy(server.trim(), port, hexSecret) : ""
+
+  function applyPasted() {
+    const parsed = parseTelegramProxyLink(pasted)
+    if (!parsed) {
+      setPasteError("لینک متوجه نشد؛ لینک tg:// یا t.me/proxy را کامل پیست کنید.")
+      return
+    }
+    setServer(parsed.server)
+    setPort(parsed.port)
+    setSecret(parsed.secret)
+    setPasted("")
+    setPasteError(null)
+  }
 
   async function copy(text: string, key: string) {
     try {
@@ -64,6 +87,27 @@ export function TelegramProxyCard() {
         لینک MTProto برای تلگرام. برای کار کردن، یک پروکسی MTProto باید روی همین سرور و پورت اجرا باشد؛ پانل
         خودش پروکسی را اجرا نمی‌کند.
       </p>
+
+      <div className="flex flex-col gap-1">
+        <span className="text-xs text-muted">لینک/دادهٔ سرور (اختیاری)</span>
+        <div className="flex gap-2">
+          <input
+            value={pasted}
+            onChange={(e) => setPasted(e.target.value)}
+            placeholder="tg://proxy?... یا https://t.me/proxy?..."
+            dir="ltr"
+            className="min-h-11 flex-1 rounded-xl border border-border bg-surface-2 px-3 font-mono text-xs outline-none focus-visible:border-accent"
+          />
+          <button
+            type="button"
+            onClick={applyPasted}
+            className="min-h-11 rounded-xl border border-border px-3 text-xs text-muted active:bg-surface-3"
+          >
+            اعمال
+          </button>
+        </div>
+        {pasteError && <span className="text-xs text-danger">{pasteError}</span>}
+      </div>
 
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-xs text-muted">
@@ -92,7 +136,7 @@ export function TelegramProxyCard() {
 
       <div className="flex flex-col gap-1 text-xs text-muted">
         <div className="flex items-center justify-between">
-          <span>Secret (۳۲ کاراکتر hex)</span>
+          <span>Secret (hex یا base64؛ برای ورود دستی hex نمایش داده می‌شود)</span>
           <button
             type="button"
             onClick={() => setSecret(newSecret())}
@@ -106,9 +150,16 @@ export function TelegramProxyCard() {
 
       {valid ? (
         <div className="flex flex-col gap-2">
-          <CopyField label="لینک تلگرام" value={link} copied={copied === "link"} onCopy={() => copy(link, "link")} />
+          <CopyField label="لینک tg:// (در تلگرام باز می‌شود)" value={link} copied={copied === "link"} onCopy={() => copy(link, "link")} />
+          <CopyField label="لینک t.me (قابل ارسال/باز کردن)" value={webLink} copied={copied === "web"} onCopy={() => copy(webLink, "web")} />
+          <div className="mt-1 flex flex-col gap-1 border-t border-border pt-2">
+            <span className="text-xs text-muted">مقادیر برای ورود دستی (هر کدام جدا کپی شود)</span>
+            <CopyField label="سرور" value={server.trim()} copied={copied === "server"} onCopy={() => copy(server.trim(), "server")} />
+            <CopyField label="پورت" value={String(port)} copied={copied === "port"} onCopy={() => copy(String(port), "port")} />
+            <CopyField label="secret (hex برای دستی)" value={hexSecret} copied={copied === "secret2"} onCopy={() => copy(hexSecret, "secret2")} />
+          </div>
           <CopyField
-            label="دادهٔ دستی (سرور:پورت:secret)"
+            label="اگر اپلیکیشن رشتهٔ واحد می‌خواهد: سرور:پورت:secret"
             value={plain}
             copied={copied === "plain"}
             onCopy={() => copy(plain, "plain")}

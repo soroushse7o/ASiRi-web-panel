@@ -10,3 +10,34 @@ export function buildTelegramProxyLink(server: string, port: number, secret: str
 export function formatTelegramProxy(server: string, port: number, secret: string): string {
   return `${server}:${port}:${secret}`
 }
+
+export function buildTelegramProxyWebLink(server: string, port: number, secret: string): string {
+  return `https://t.me/proxy?server=${encodeURIComponent(server)}&port=${port}&secret=${encodeURIComponent(secret)}`
+}
+
+/** Converts a base64/base64url MTProto secret to hex (or returns hex unchanged). */
+export function secretToHex(secret: string): string {
+  const s = secret.trim()
+  if (/^[0-9a-f]+$/i.test(s) && s.length % 2 === 0) return s.toLowerCase()
+  try {
+    const b64 = s.replace(/-/g, "+").replace(/_/g, "/")
+    const bin = atob(b64)
+    let hex = ""
+    for (let i = 0; i < bin.length; i += 1) hex += bin.charCodeAt(i).toString(16).padStart(2, "0")
+    return hex
+  } catch {
+    return s
+  }
+}
+
+/** Parses a tg://proxy?... or https://t.me/proxy?... link into its parts. */
+export function parseTelegramProxyLink(input: string): { server: string; port: number; secret: string } | null {
+  const match = input.trim().match(/^(?:tg:\/\/proxy\?|https?:\/\/t\.me\/proxy\?)(.*)$/i)
+  if (!match) return null
+  const params = new URLSearchParams(match[1])
+  const server = params.get("server") ?? ""
+  const port = Number(params.get("port") ?? "0")
+  const secret = params.get("secret") ?? ""
+  if (!server || !secret || !Number.isFinite(port) || port <= 0) return null
+  return { server, port, secret }
+}

@@ -1,11 +1,31 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { buildTelegramProxyLink, formatTelegramProxy, isHexSecret } from "../web/lib/telegram-proxy.ts"
+import {
+  buildTelegramProxyLink,
+  buildTelegramProxyWebLink,
+  formatTelegramProxy,
+  isHexSecret,
+  parseTelegramProxyLink,
+  secretToHex,
+} from "../web/lib/telegram-proxy.ts"
 
 test("telegram proxy link format", () => {
   const link = buildTelegramProxyLink("proxy.example.com", 443, "0123456789abcdef0123456789abcdef")
   assert.equal(link, "tg://proxy?server=proxy.example.com&port=443&secret=0123456789abcdef0123456789abcdef")
   assert.equal(formatTelegramProxy("proxy.example.com", 443, "0123456789abcdef0123456789abcdef"), "proxy.example.com:443:0123456789abcdef0123456789abcdef")
+})
+
+test("telegram proxy link parsing and secret conversion", () => {
+  const parsed = parseTelegramProxyLink("tg://proxy?server=1.2.3.4&port=8443&secret=7pZoTru08t7mdbFgfDqNCrt3d3cuZ29vZ2xlLmNvbQ")
+  assert.ok(parsed)
+  assert.equal(parsed!.server, "1.2.3.4")
+  assert.equal(parsed!.port, 8443)
+  assert.equal(parsed!.secret, "7pZoTru08t7mdbFgfDqNCrt3d3cuZ29vZ2xlLmNvbQ")
+  const fromWeb = parseTelegramProxyLink("https://t.me/proxy?server=example.com&port=443&secret=0123456789abcdef0123456789abcdef")
+  assert.equal(fromWeb?.server, "example.com")
+  assert.equal(secretToHex("7pZoTru08t7mdbFgfDqNCrt3d3cuZ29vZ2xlLmNvbQ"), "ee96684ebbb4f2dee675b1607c3a8d0abb7777772e676f6f676c652e636f6d")
+  assert.equal(secretToHex("0123456789abcdef0123456789abcdef"), "0123456789abcdef0123456789abcdef")
+  assert.equal(buildTelegramProxyWebLink("example.com", 443, "0123456789abcdef0123456789abcdef"), "https://t.me/proxy?server=example.com&port=443&secret=0123456789abcdef0123456789abcdef")
 })
 
 test("telegram proxy secret validation", () => {
